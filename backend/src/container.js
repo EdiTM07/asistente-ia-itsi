@@ -7,6 +7,7 @@ import { createSupabaseStorageAdapter } from './infrastructure/supabase/supabase
 import { createGeminiClient } from './infrastructure/ai/gemini.client.js';
 import { createGeminiLlmAdapter } from './infrastructure/ai/gemini-llm.adapter.js';
 import { createGeminiEmbeddingAdapter } from './infrastructure/ai/gemini-embedding.adapter.js';
+import { createSequentialJobQueue } from './infrastructure/queue/sequential-job-queue.js';
 import { createAuthGuard } from './shared/http/middlewares/auth-guard.js';
 import { requireRole } from './shared/http/middlewares/role-guard.js';
 import { csrfGuard } from './shared/http/middlewares/csrf-guard.js';
@@ -104,6 +105,7 @@ export function createContainer({
     });
 
   const resolvedLoginRateLimiter = loginRateLimiter || createLoginRateLimiter();
+  const jobQueue = createSequentialJobQueue({ logger: resolvedLogger });
   const runInTransaction = (callback) => withTransaction(resolvedDb, callback);
 
   const auditModule = createAuditModule({
@@ -168,6 +170,17 @@ export function createContainer({
     maxUploadMb: env.maxUploadMb,
   });
 
+  const bulkIngestionModule = ingestionModule.createBulk({
+    db: resolvedDb,
+    documentsService: documentsModule.service,
+    fileStorage: resolvedFileStorage,
+    jobQueue,
+    auditService: auditModule.service,
+    logger: resolvedLogger,
+    adminMiddlewares: adminOnlyMiddlewares,
+    maxUploadMb: env.maxUploadMb,
+  });
+
   const keyFactsModule = createKeyFactsModule({
     db: resolvedDb,
     embeddingProvider: resolvedEmbeddingProvider,
@@ -192,6 +205,7 @@ export function createContainer({
     llmProvider: resolvedLlmProvider,
     embeddingProvider: resolvedEmbeddingProvider,
     loginRateLimiter: resolvedLoginRateLimiter,
+    jobQueue,
     guards: {
       authGuard: guardHolder.authGuard,
       adminOnlyMiddlewares,
@@ -204,11 +218,13 @@ export function createContainer({
       suggestedQuestions: suggestedQuestionsModule,
       settings: settingsModule,
       ingestion: ingestionModule,
+      bulkIngestion: bulkIngestionModule,
       documents: documentsModule,
       keyFacts: keyFactsModule,
       system: systemModule,
     },
     async close() {
+      await jobQueue.waitForIdle();
       await resolvedDb.end();
     },
   };

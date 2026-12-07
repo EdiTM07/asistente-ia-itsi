@@ -42,13 +42,20 @@ export function createDocumentService({
      * saves original to private Storage, supersedes prior active version, and stores chunks atomically.
      * @param {{ file: { originalname: string, buffer: Buffer, mimetype: string }, formMetadata?: Record<string, unknown>, isSample?: boolean, actorId: string | null }} input
      */
-    async uploadSingle({ file, formMetadata = {}, isSample = false, actorId }) {
+    async uploadSingle({ file, formMetadata = {}, isSample = false, actorId, onStage }) {
+      const reportStage = async (stage) => {
+        if (onStage) {
+          await onStage(stage);
+        }
+      };
+
       if (!file || !file.buffer) {
         throw new ValidationError('Debe adjuntar un archivo para subir el documento.', [
           { field: 'file', issue: 'Archivo requerido' },
         ]);
       }
 
+      await reportStage('leyendo');
       const prepared = await ingestionService.prepareDocument({
         fileName: file.originalname,
         buffer: file.buffer,
@@ -67,6 +74,7 @@ export function createDocumentService({
         };
       }
 
+      await reportStage('dividiendo');
       const { metadata, fileHash } = prepared;
       const existing = await documentRepository.findByCodeAndVersion(
         metadata.docCode,
@@ -89,11 +97,13 @@ export function createDocumentService({
         );
       }
 
+      await reportStage('embeddings');
       const chunksWithEmbeddings = await ingestionService.embedChunks(prepared.chunks);
       const documentId = randomUUID();
       const safeName = sanitizeFileName(file.originalname);
       const storagePath = `documents/${documentId}/${safeName}`;
 
+      await reportStage('guardando');
       await fileStorage.save(storagePath, file.buffer, file.mimetype || 'application/octet-stream');
 
       let createdDoc;

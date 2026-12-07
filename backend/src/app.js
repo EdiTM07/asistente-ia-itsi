@@ -38,6 +38,7 @@ export function createApp(container) {
   app.use(API_PREFIX, modules.users.router);
   app.use(API_PREFIX, modules.suggestedQuestions.router);
   app.use(API_PREFIX, modules.settings.router);
+  app.use(API_PREFIX, modules.bulkIngestion.router);
   app.use(API_PREFIX, modules.documents.router);
   app.use(API_PREFIX, modules.keyFacts.router);
 

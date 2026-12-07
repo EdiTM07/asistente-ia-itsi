@@ -126,4 +126,44 @@ export function createSingleFileUpload({
   };
 }
 
+/**
+ * Creates a memory-backed multer middleware for bulk uploads (`files` + optional `manifest`).
+ * Unlike single upload, per-file signature errors are validated per item so invalid files
+ * do not abort the rest of the batch.
+ * @param {{ maxUploadMb?: number, maxFiles?: number }} [options]
+ * @returns {import('express').RequestHandler}
+ */
+export function createBulkUpload({ maxUploadMb = 20, maxFiles = 50 } = {}) {
+  const uploader = multer({
+    storage: multer.memoryStorage(),
+    limits: {
+      fileSize: maxUploadMb * 1024 * 1024,
+      files: maxFiles + 1,
+    },
+  }).fields([
+    { name: 'files', maxCount: maxFiles },
+    { name: 'manifest', maxCount: 1 },
+  ]);
+
+  return (req, res, next) => {
+    uploader(req, res, (err) => {
+      if (err) {
+        if (err instanceof multer.MulterError && err.code === 'LIMIT_FILE_SIZE') {
+          return next(
+            new ValidationError(`Uno de los archivos supera el límite de ${maxUploadMb} MB.`, [
+              { field: 'files', issue: `Máximo ${maxUploadMb} MB por archivo` },
+            ]),
+          );
+        }
+        return next(
+          new ValidationError('No se pudieron procesar los archivos del lote.', [
+            { field: 'files', issue: err.message },
+          ]),
+        );
+      }
+      return next();
+    });
+  };
+}
+
 export { ALLOWED_DOCUMENT_EXTENSIONS, ALLOWED_CSV_EXTENSIONS };

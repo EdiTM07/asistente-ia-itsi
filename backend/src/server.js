@@ -20,6 +20,15 @@ async function start() {
     process.exit(1);
   }
 
+  try {
+    const recovered = await container.modules.bulkIngestion.service.recoverInterruptedBatches();
+    if (recovered.length > 0) {
+      logger.info({ batchIds: recovered }, 'Recovered interrupted bulk ingestion batches');
+    }
+  } catch (err) {
+    logger.warn({ err }, 'Failed to check interrupted bulk ingestion batches on startup');
+  }
+
   const app = createApp(container);
   const server = app.listen(env.port, '0.0.0.0', () => {
     logger.info({ port: env.port, nodeEnv: env.nodeEnv }, 'Backend server listening');
