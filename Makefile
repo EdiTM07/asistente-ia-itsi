@@ -1,23 +1,29 @@
-.PHONY: supabase-up supabase-down up down logs db-new db-reset db-link db-push seed-admin seed-sample test lint format eval backup prod-up
+.PHONY: supabase-up supabase-down up down logs db-new db-reset db-link db-push db-verify seed-admin seed-sample test lint format eval backup prod-up
 
-# Supabase (Phase 1)
+# Supabase (Phase 1+)
 supabase-up:
-	@echo "Disponible a partir de la Fase 1 (Supabase local)."
+	npx supabase start
 
 supabase-down:
-	@echo "Disponible a partir de la Fase 1 (Supabase local)."
+	npx supabase stop
 
 db-new:
-	@echo "Disponible a partir de la Fase 1 (migraciones)."
+	@if [ -z "$(name)" ]; then echo "Uso: make db-new name=descripcion_migracion"; exit 1; fi
+	npx supabase migration new $(name)
 
 db-reset:
-	@echo "Disponible a partir de la Fase 1 (reinicio de BD local)."
+	npx supabase db reset
 
 db-link:
-	@echo "Disponible a partir de la Fase 1 (enlace a proyecto Supabase)."
+	@if [ -z "$(PROJECT_REF)" ]; then echo "Uso: make db-link PROJECT_REF=<project-ref>"; exit 1; fi
+	npx supabase link --project-ref $(PROJECT_REF)
 
 db-push:
-	@echo "Disponible a partir de la Fase 1 (migraciones a la nube)."
+	@echo "ATENCION: Esto aplicara migraciones al proyecto Supabase enlazado en la nube."
+	npx supabase db push
+
+db-verify:
+	node scripts/verify-supabase.js
 
 # Docker Compose (Phase 2)
 up:
