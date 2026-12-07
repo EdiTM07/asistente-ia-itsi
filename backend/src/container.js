@@ -1,7 +1,9 @@
 import { createLogger } from './infrastructure/logger/logger.js';
 import { createDbPool } from './infrastructure/db/pool.js';
+import { withTransaction } from './infrastructure/db/transaction.js';
 import { createSupabaseClients } from './infrastructure/supabase/supabase-admin.client.js';
 import { createSupabaseIdentityAdapter } from './infrastructure/supabase/supabase-identity.adapter.js';
+import { createSupabaseStorageAdapter } from './infrastructure/supabase/supabase-storage.adapter.js';
 import { createGeminiClient } from './infrastructure/ai/gemini.client.js';
 import { createGeminiLlmAdapter } from './infrastructure/ai/gemini-llm.adapter.js';
 import { createGeminiEmbeddingAdapter } from './infrastructure/ai/gemini-embedding.adapter.js';
@@ -14,6 +16,9 @@ import { createUsersModule } from './modules/users/index.js';
 import { createAuthModule } from './modules/auth/index.js';
 import { createSuggestedQuestionsModule } from './modules/suggested-questions/index.js';
 import { createSettingsModule } from './modules/settings/index.js';
+import { createIngestionModule } from './modules/ingestion/index.js';
+import { createDocumentsModule } from './modules/documents/index.js';
+import { createKeyFactsModule } from './modules/key-facts/index.js';
 import { createSystemModule } from './modules/system/index.js';
 
 /**
@@ -23,6 +28,7 @@ import { createSystemModule } from './modules/system/index.js';
  *   db?: import('pg').Pool,
  *   logger?: import('pino').Logger,
  *   identityProvider?: import('./core/ports/identity-provider.port.js').IdentityProvider,
+ *   fileStorage?: import('./core/ports/file-storage.port.js').FileStorage,
  *   llmProvider?: import('./core/ports/llm-provider.port.js').LlmProvider,
  *   embeddingProvider?: import('./core/ports/embedding-provider.port.js').EmbeddingProvider,
  *   loginRateLimiter?: ReturnType<typeof createLoginRateLimiter>
@@ -33,6 +39,7 @@ export function createContainer({
   db,
   logger,
   identityProvider,
+  fileStorage,
   llmProvider,
   embeddingProvider,
   loginRateLimiter,
@@ -52,20 +59,29 @@ export function createContainer({
       logger: resolvedLogger,
     });
 
+  const supabaseClients =
+    !identityProvider || !fileStorage
+      ? createSupabaseClients({
+          supabaseUrl: env.supabaseUrl,
+          supabasePublishableKey: env.supabasePublishableKey,
+          supabaseSecretKey: env.supabaseSecretKey,
+        })
+      : null;
+
   const resolvedIdentityProvider =
     identityProvider ||
-    (() => {
-      const supabase = createSupabaseClients({
-        supabaseUrl: env.supabaseUrl,
-        supabasePublishableKey: env.supabasePublishableKey,
-        supabaseSecretKey: env.supabaseSecretKey,
-      });
-      return createSupabaseIdentityAdapter({
-        adminClient: supabase.admin,
-        authClient: supabase.auth,
-        logger: resolvedLogger,
-      });
-    })();
+    createSupabaseIdentityAdapter({
+      adminClient: supabaseClients.admin,
+      authClient: supabaseClients.auth,
+      logger: resolvedLogger,
+    });
+
+  const resolvedFileStorage =
+    fileStorage ||
+    createSupabaseStorageAdapter({
+      adminClient: supabaseClients.admin,
+      bucketName: env.storageBucket,
+    });
 
   const geminiClient =
     !llmProvider || !embeddingProvider ? createGeminiClient({ apiKey: env.geminiApiKey }) : null;
@@ -88,6 +104,7 @@ export function createContainer({
     });
 
   const resolvedLoginRateLimiter = loginRateLimiter || createLoginRateLimiter();
+  const runInTransaction = (callback) => withTransaction(resolvedDb, callback);
 
   const auditModule = createAuditModule({
     db: resolvedDb,
@@ -137,6 +154,29 @@ export function createContainer({
     adminMiddlewares: adminOnlyMiddlewares,
   });
 
+  const ingestionModule = createIngestionModule({
+    embeddingProvider: resolvedEmbeddingProvider,
+  });
+
+  const documentsModule = createDocumentsModule({
+    db: resolvedDb,
+    ingestionService: ingestionModule.service,
+    fileStorage: resolvedFileStorage,
+    runInTransaction,
+    auditService: auditModule.service,
+    adminMiddlewares: adminOnlyMiddlewares,
+    maxUploadMb: env.maxUploadMb,
+  });
+
+  const keyFactsModule = createKeyFactsModule({
+    db: resolvedDb,
+    embeddingProvider: resolvedEmbeddingProvider,
+    ingestionService: ingestionModule.service,
+    auditService: auditModule.service,
+    adminMiddlewares: adminOnlyMiddlewares,
+    maxUploadMb: env.maxUploadMb,
+  });
+
   const systemModule = createSystemModule({
     db: resolvedDb,
     storageBucket: env.storageBucket,
@@ -148,6 +188,7 @@ export function createContainer({
     logger: resolvedLogger,
     db: resolvedDb,
     identityProvider: resolvedIdentityProvider,
+    fileStorage: resolvedFileStorage,
     llmProvider: resolvedLlmProvider,
     embeddingProvider: resolvedEmbeddingProvider,
     loginRateLimiter: resolvedLoginRateLimiter,
@@ -162,6 +203,9 @@ export function createContainer({
       auth: authModule,
       suggestedQuestions: suggestedQuestionsModule,
       settings: settingsModule,
+      ingestion: ingestionModule,
+      documents: documentsModule,
+      keyFacts: keyFactsModule,
       system: systemModule,
     },
     async close() {
