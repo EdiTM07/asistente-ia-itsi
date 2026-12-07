@@ -63,6 +63,11 @@ const envSchema = z.object({
   REFRESH_COOKIE_NAME: z.string().min(1).default('itsi_rt'),
   MAX_UPLOAD_MB: z.coerce.number().int().min(1).max(50).default(20),
   LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
+  GEMINI_API_KEY: z.string().default(''),
+  GEMINI_CHAT_MODEL: z.string().default('gemini-2.5-flash-lite'),
+  GEMINI_FALLBACK_MODEL: z.string().default('gemini-2.5-flash'),
+  GEMINI_EMBED_MODEL: z.string().default('gemini-embedding-001'),
+  EMBEDDING_DIMENSIONS: z.coerce.number().int().min(1).max(3072).default(768),
 });
 
 /**
@@ -99,5 +104,10 @@ export function loadEnv(rawEnv = process.env) {
     refreshCookieName: data.REFRESH_COOKIE_NAME,
     maxUploadMb: data.MAX_UPLOAD_MB,
     logLevel: data.LOG_LEVEL,
+    geminiApiKey: data.GEMINI_API_KEY,
+    geminiChatModel: data.GEMINI_CHAT_MODEL || 'gemini-2.5-flash-lite',
+    geminiFallbackModel: data.GEMINI_FALLBACK_MODEL || 'gemini-2.5-flash',
+    geminiEmbedModel: data.GEMINI_EMBED_MODEL || 'gemini-embedding-001',
+    embeddingDimensions: data.EMBEDDING_DIMENSIONS,
   });
 }

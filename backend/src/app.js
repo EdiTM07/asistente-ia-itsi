@@ -36,6 +36,8 @@ export function createApp(container) {
   app.use(API_PREFIX, modules.system.router);
   app.use(API_PREFIX, modules.auth.router);
   app.use(API_PREFIX, modules.users.router);
+  app.use(API_PREFIX, modules.suggestedQuestions.router);
+  app.use(API_PREFIX, modules.settings.router);
 
   app.use(notFoundMiddleware);
   app.use(createErrorHandler(logger));

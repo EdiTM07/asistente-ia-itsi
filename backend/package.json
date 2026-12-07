@@ -24,6 +24,7 @@
     "vitest": "^3.1.2"
   },
   "dependencies": {
+    "@google/genai": "^3.7.0",
     "@supabase/supabase-js": "^2.120.0",
     "cookie-parser": "^1.4.7",
     "cors": "^2.8.6",
