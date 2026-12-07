@@ -38,9 +38,9 @@ logs:
 prod-up:
 	docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build
 
-# Seeds, eval & backups (later phases)
+# Seeds, eval & backups
 seed-admin:
-	@echo "Disponible a partir de la Fase 4 (autenticacion y usuarios)."
+	docker compose -f docker-compose.yml -f docker-compose.dev.yml exec backend npm run seed:admin
 
 seed-sample:
 	@echo "Disponible a partir de la Fase 10 (datos de ejemplo)."

@@ -1,6 +1,7 @@
 import express from 'express';
 import helmet from 'helmet';
 import cors from 'cors';
+import cookieParser from 'cookie-parser';
 import { API_PREFIX } from './config/constants.js';
 import { requestIdMiddleware } from './shared/http/middlewares/request-id.js';
 import { notFoundMiddleware } from './shared/http/middlewares/not-found.js';
@@ -29,9 +30,12 @@ export function createApp(container) {
     }),
   );
   app.use(requestIdMiddleware);
+  app.use(cookieParser());
   app.use(express.json({ limit: '1mb' }));
 
   app.use(API_PREFIX, modules.system.router);
+  app.use(API_PREFIX, modules.auth.router);
+  app.use(API_PREFIX, modules.users.router);
 
   app.use(notFoundMiddleware);
   app.use(createErrorHandler(logger));

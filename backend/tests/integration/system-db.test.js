@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeAll, afterAll } from 'vitest';
+import { describe, it, expect, beforeAll, afterAll, vi } from 'vitest';
 import request from 'supertest';
 import { loadEnv } from '../../src/config/env.js';
 import { createContainer } from '../../src/container.js';
@@ -25,7 +25,18 @@ describe('system routes integration (local Supabase)', () => {
       DB_POOL_MAX: '5',
       STORAGE_BUCKET: 'documentos-originales',
     });
-    container = createContainer({ env });
+
+    const mockIdentity = {
+      verify: vi.fn().mockRejectedValue(new Error('invalid')),
+      signIn: vi.fn(),
+      refresh: vi.fn(),
+      createUser: vi.fn(),
+      updateUser: vi.fn(),
+      deleteUser: vi.fn(),
+      signOut: vi.fn(),
+    };
+
+    container = createContainer({ env, identityProvider: mockIdentity });
     app = createApp(container);
   });
 
@@ -39,16 +50,21 @@ describe('system routes integration (local Supabase)', () => {
     expect(res.body).toEqual({ status: 'ok', db: 'ok' });
   });
 
-  it('GET /api/v1/admin/system/verify returns all 13 tables, pgvector active, and private bucket', async () => {
+  it('GET /api/v1/admin/system/verify rejects unauthenticated requests with 401', async () => {
     const res = await request(app).get('/api/v1/admin/system/verify');
-    expect(res.status).toBe(200);
+    expect(res.status).toBe(401);
+    expect(res.body.error.code).toBe('UNAUTHENTICATED');
+  });
+
+  it('system.service.verifySystem returns all 13 tables, pgvector active, and private bucket', async () => {
+    const result = await container.modules.system.service.verifySystem();
 
     for (const table of ITSI_TABLES) {
-      expect(typeof res.body.tables[table]).toBe('number');
+      expect(typeof result.tables[table]).toBe('number');
     }
-    expect(res.body.vectorExtension).toEqual({ active: true, schema: 'extensions' });
-    expect(res.body.vectorDimensions.expected).toBe(768);
-    expect(res.body.storage).toMatchObject({
+    expect(result.vectorExtension).toEqual({ active: true, schema: 'extensions' });
+    expect(result.vectorDimensions.expected).toBe(768);
+    expect(result.storage).toMatchObject({
       bucket: 'documentos-originales',
       exists: true,
       isPrivate: true,

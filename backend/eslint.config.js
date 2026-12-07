@@ -85,6 +85,11 @@ export default [
           pattern: 'src/*.js',
           mode: 'full',
         },
+        {
+          type: 'scripts',
+          pattern: 'src/scripts/**/*.js',
+          mode: 'full',
+        },
       ],
     },
     rules: {
@@ -98,8 +103,16 @@ export default [
           default: 'disallow',
           rules: [
             {
-              from: 'app',
-              allow: ['app', 'config', 'core', 'infrastructure', 'shared', 'module-public'],
+              from: ['app', 'scripts'],
+              allow: [
+                'app',
+                'scripts',
+                'config',
+                'core',
+                'infrastructure',
+                'shared',
+                'module-public',
+              ],
             },
             {
               from: 'module-public',
