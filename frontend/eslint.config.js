@@ -200,7 +200,7 @@ export default [
     },
   },
   {
-    files: ['**/*.test.{js,jsx}', 'vitest.config.js', 'eslint.config.js'],
+    files: ['**/*.test.{js,jsx}', 'vitest.config.js', 'vite.config.js', 'eslint.config.js'],
     languageOptions: {
       globals: {
         ...globals.node,

@@ -6,6 +6,7 @@ Asistente virtual web (chat de texto y voz, además de burbuja incrustable) para
 
 - **Fase 0 — Cimientos del repositorio**: estructura de carpetas, configuración base de Git/editor, `backend/` y `frontend/` inicializados en JavaScript (ES Modules, sin TypeScript), ESLint (flat config) con reglas de límites entre capas, Prettier, Vitest y commits convencionales.
 - **Fase 1 — Supabase (local, esquema y migraciones)**: Supabase CLI instalada como dependencia de desarrollo, `supabase/config.jsonc` (registro público deshabilitado, esquema `itsi` fuera de la API), migraciones `0001`–`0013` (esquema `itsi`, `pgvector` 768 dims, `itsi.match_chunks`, bucket privado `documentos-originales`, RLS sin políticas para `anon`/`authenticated`), script de verificación `scripts/verify-supabase.js` y guía en [docs/supabase-setup.md](./docs/supabase-setup.md).
+- **Fase 2 — Docker de las aplicaciones**: `docker-compose.yml`, `docker-compose.dev.yml`, `docker-compose.prod.yml`, Dockerfiles multi-etapa sin `root` (`backend`, `frontend` con Nginx no privilegiado), servicio `n8n` (zona `America/Guayaquil`), perfil opcional `cloudflared` y `.env.example`.
 
 ## Requisitos
 
@@ -29,6 +30,17 @@ make supabase-up
 make db-reset
 make db-verify
 make supabase-down
+
+# Docker Compose desarrollo (Fase 2) — requiere copiar .env.example a .env
+make up
+make logs
+make down
+
+# URLs locales:
+# - Frontend: http://localhost:5173
+# - Backend health: http://localhost:3000/api/v1/health
+# - n8n: http://localhost:5678
+# - Supabase Studio: http://localhost:54323
 
 # Lint (backend y frontend)
 npm run lint

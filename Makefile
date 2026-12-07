@@ -25,18 +25,18 @@ db-push:
 db-verify:
 	node scripts/verify-supabase.js
 
-# Docker Compose (Phase 2)
+# Docker Compose (Phase 2+)
 up:
-	@echo "Disponible a partir de la Fase 2 (Docker Compose)."
+	docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d --build
 
 down:
-	@echo "Disponible a partir de la Fase 2 (Docker Compose)."
+	docker compose -f docker-compose.yml -f docker-compose.dev.yml down
 
 logs:
-	@echo "Disponible a partir de la Fase 2 (Docker Compose)."
+	docker compose -f docker-compose.yml -f docker-compose.dev.yml logs -f
 
 prod-up:
-	@echo "Disponible a partir de la Fase 18 (produccion)."
+	docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build
 
 # Seeds, eval & backups (later phases)
 seed-admin:
