@@ -43,7 +43,7 @@ seed-admin:
 	docker compose -f docker-compose.yml -f docker-compose.dev.yml exec backend npm run seed:admin
 
 seed-sample:
-	@echo "Disponible a partir de la Fase 10 (datos de ejemplo)."
+	docker compose -f docker-compose.yml -f docker-compose.dev.yml exec backend npm run seed:sample
 
 eval:
 	@echo "Disponible a partir de la Fase 17 (evaluacion)."

@@ -28,6 +28,7 @@ import { createRetrievalModule } from './modules/retrieval/index.js';
 import { createChatModule } from './modules/chat/index.js';
 import { createNotificationsModule } from './modules/notifications/index.js';
 import { createTicketsModule } from './modules/tickets/index.js';
+import { createMetricsModule } from './modules/metrics/index.js';
 import { createSystemModule } from './modules/system/index.js';
 
 /**
@@ -125,16 +126,17 @@ export function createContainer({
   const jobQueue = createSequentialJobQueue({ logger: resolvedLogger });
   const runInTransaction = (callback) => withTransaction(resolvedDb, callback);
 
-  const auditModule = createAuditModule({
-    db: resolvedDb,
-    logger: resolvedLogger,
-  });
-
   /** @type {{ authGuard?: import('express').RequestHandler }} */
   const guardHolder = {};
   const lazyAuthGuard = (req, res, next) => guardHolder.authGuard(req, res, next);
   const adminOnlyMiddlewares = [lazyAuthGuard, requireRole('admin'), csrfGuard];
   const staffOrAdminMiddlewares = [lazyAuthGuard, requireRole('admin', 'staff'), csrfGuard];
+
+  const auditModule = createAuditModule({
+    db: resolvedDb,
+    logger: resolvedLogger,
+    adminMiddlewares: adminOnlyMiddlewares,
+  });
 
   const usersModule = createUsersModule({
     db: resolvedDb,
@@ -250,9 +252,19 @@ export function createContainer({
     logger: resolvedLogger,
   });
 
+  const metricsModule = createMetricsModule({
+    db: resolvedDb,
+    auditService: auditModule.service,
+    staffOrAdminMiddlewares,
+  });
+
   const systemModule = createSystemModule({
     db: resolvedDb,
     storageBucket: env.storageBucket,
+    documentsService: documentsModule.service,
+    keyFactsService: keyFactsModule.service,
+    settingsService: settingsModule.service,
+    auditService: auditModule.service,
     adminMiddlewares: adminOnlyMiddlewares,
   });
 
@@ -287,6 +299,7 @@ export function createContainer({
       chat: chatModule,
       notifications: notificationsModule,
       tickets: ticketsModule,
+      metrics: metricsModule,
       system: systemModule,
     },
     async close() {

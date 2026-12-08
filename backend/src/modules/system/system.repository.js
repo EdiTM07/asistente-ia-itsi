@@ -82,5 +82,15 @@ export function createSystemRepository({ db }) {
         fileSizeLimit: row.file_size_limit ?? null,
       };
     },
+
+    async findSampleDocumentIds() {
+      const result = await db.query(`SELECT id FROM ${DB_SCHEMA}.documents WHERE is_sample = true`);
+      return result.rows.map((r) => String(r.id));
+    },
+
+    async deleteSampleKeyFacts() {
+      const result = await db.query(`DELETE FROM ${DB_SCHEMA}.key_facts WHERE is_sample = true`);
+      return result.rowCount;
+    },
   };
 }

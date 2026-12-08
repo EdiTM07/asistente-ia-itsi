@@ -43,6 +43,8 @@ export function createApp(container) {
   app.use(API_PREFIX, modules.keyFacts.router);
   app.use(API_PREFIX, modules.chat.router);
   app.use(API_PREFIX, modules.tickets.router);
+  app.use(API_PREFIX, modules.metrics.router);
+  app.use(API_PREFIX, modules.audit.router);
 
   app.use(notFoundMiddleware);
   app.use(createErrorHandler(logger));

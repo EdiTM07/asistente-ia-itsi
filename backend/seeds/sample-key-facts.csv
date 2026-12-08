@@ -1,0 +1,9 @@
+doc_code,tema,etiqueta,valor,vigencia_desde,vigencia_hasta
+FIN-ARANCEL-001,matrícula ordinaria,costo de matrícula ordinaria,$45.00,2026-01-15,
+FIN-ARANCEL-001,matrícula extraordinaria,recargo por matrícula extraordinaria,$15.00,2026-01-15,
+SEC-CERT-MATRICULA-001,certificado de matrícula,costo y plazo de entrega,$5.00 en 48 horas hábiles,2026-01-15,
+ACAD-CALENDARIO-001,matrícula ordinaria,fechas de matrícula ordinaria,2 al 13 de febrero de 2026,2026-01-15,
+ACAD-CALENDARIO-001,inicio de clases,fecha de inicio de clases,23 de febrero de 2026,2026-01-15,
+SEC-RETIRO-ASIG-001,retiro de asignaturas,plazo máximo de retiro voluntario,30 días calendario desde el inicio de clases,2026-01-15,
+FIN-BECAS-001,beca excelencia académica,promedio mínimo requerido,9.0 sobre 10 sin asignaturas reprobadas,2026-01-15,
+SEC-TITULACION-001,titulación,costo de derecho de titulación,$60.00,2026-01-15,

@@ -1,5 +1,5 @@
 /**
- * Creates the audit service for recording administrative and security actions.
+ * Creates the audit service for recording and querying administrative and security actions.
  * @param {{ auditRepository: ReturnType<import('./audit.repository.js').createAuditRepository>, logger: import('pino').Logger }} deps
  */
 export function createAuditService({ auditRepository, logger }) {
@@ -18,6 +18,14 @@ export function createAuditService({ auditRepository, logger }) {
           'Failed to write audit log',
         );
       }
+    },
+
+    /**
+     * Queries recent audit entries for the admin panel.
+     * @param {{ action?: string, entity?: string, limit?: number }} [filters]
+     */
+    async listRecent(filters) {
+      return auditRepository.findRecent(filters);
     },
   };
 }
