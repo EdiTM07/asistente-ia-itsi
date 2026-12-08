@@ -7,6 +7,7 @@ import { createSupabaseStorageAdapter } from './infrastructure/supabase/supabase
 import { createGeminiClient } from './infrastructure/ai/gemini.client.js';
 import { createGeminiLlmAdapter } from './infrastructure/ai/gemini-llm.adapter.js';
 import { createGeminiEmbeddingAdapter } from './infrastructure/ai/gemini-embedding.adapter.js';
+import { createWebhookNotifierAdapter } from './infrastructure/notifications/webhook-notifier.adapter.js';
 import { createSequentialJobQueue } from './infrastructure/queue/sequential-job-queue.js';
 import { createAuthGuard } from './shared/http/middlewares/auth-guard.js';
 import { requireRole } from './shared/http/middlewares/role-guard.js';
@@ -25,6 +26,8 @@ import { createDocumentsModule } from './modules/documents/index.js';
 import { createKeyFactsModule } from './modules/key-facts/index.js';
 import { createRetrievalModule } from './modules/retrieval/index.js';
 import { createChatModule } from './modules/chat/index.js';
+import { createNotificationsModule } from './modules/notifications/index.js';
+import { createTicketsModule } from './modules/tickets/index.js';
 import { createSystemModule } from './modules/system/index.js';
 
 /**
@@ -48,7 +51,9 @@ export function createContainer({
   fileStorage,
   llmProvider,
   embeddingProvider,
+  notifier,
   loginRateLimiter,
+  notificationRetryOptions,
 }) {
   const resolvedLogger =
     logger ||
@@ -109,6 +114,13 @@ export function createContainer({
       dimensions: env.embeddingDimensions,
     });
 
+  const resolvedNotifier =
+    notifier ||
+    createWebhookNotifierAdapter({
+      defaultUrl: env.n8nWebhookUrl,
+      defaultSecret: env.n8nWebhookSecret,
+    });
+
   const resolvedLoginRateLimiter = loginRateLimiter || createLoginRateLimiter();
   const jobQueue = createSequentialJobQueue({ logger: resolvedLogger });
   const runInTransaction = (callback) => withTransaction(resolvedDb, callback);
@@ -152,6 +164,9 @@ export function createContainer({
     adminMiddlewares: adminOnlyMiddlewares,
   });
 
+  /** @type {{ sendTestNotification?: () => Promise<object> }} */
+  const notificationHolder = {};
+
   const settingsModule = createSettingsModule({
     db: resolvedDb,
     suggestedQuestionsService: suggestedQuestionsModule.service,
@@ -159,6 +174,27 @@ export function createContainer({
     embeddingProvider: resolvedEmbeddingProvider,
     auditService: auditModule.service,
     adminMiddlewares: adminOnlyMiddlewares,
+    testWebhook: () => notificationHolder.sendTestNotification(),
+  });
+
+  const notificationsModule = createNotificationsModule({
+    notifier: resolvedNotifier,
+    settingsService: settingsModule.service,
+    logger: resolvedLogger,
+    defaultWebhookUrl: env.n8nWebhookUrl,
+    defaultWebhookSecret: env.n8nWebhookSecret,
+    ...(notificationRetryOptions || {}),
+  });
+  notificationHolder.sendTestNotification = () =>
+    notificationsModule.service.sendTestNotification();
+
+  const ticketsModule = createTicketsModule({
+    db: resolvedDb,
+    notificationService: notificationsModule.service,
+    runInTransaction,
+    auditService: auditModule.service,
+    logger: resolvedLogger,
+    staffOrAdminMiddlewares,
   });
 
   const ingestionModule = createIngestionModule({
@@ -228,6 +264,7 @@ export function createContainer({
     fileStorage: resolvedFileStorage,
     llmProvider: resolvedLlmProvider,
     embeddingProvider: resolvedEmbeddingProvider,
+    notifier: resolvedNotifier,
     loginRateLimiter: resolvedLoginRateLimiter,
     chatRateLimiter,
     jobQueue,
@@ -248,6 +285,8 @@ export function createContainer({
       keyFacts: keyFactsModule,
       retrieval: retrievalModule,
       chat: chatModule,
+      notifications: notificationsModule,
+      tickets: ticketsModule,
       system: systemModule,
     },
     async close() {

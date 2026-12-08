@@ -68,6 +68,8 @@ const envSchema = z.object({
   GEMINI_FALLBACK_MODEL: z.string().default('gemini-2.5-flash'),
   GEMINI_EMBED_MODEL: z.string().default('gemini-embedding-001'),
   EMBEDDING_DIMENSIONS: z.coerce.number().int().min(1).max(3072).default(768),
+  N8N_WEBHOOK_URL: z.string().default(''),
+  N8N_WEBHOOK_SECRET: z.string().default(''),
 });
 
 /**
@@ -109,5 +111,7 @@ export function loadEnv(rawEnv = process.env) {
     geminiFallbackModel: data.GEMINI_FALLBACK_MODEL || 'gemini-2.5-flash',
     geminiEmbedModel: data.GEMINI_EMBED_MODEL || 'gemini-embedding-001',
     embeddingDimensions: data.EMBEDDING_DIMENSIONS,
+    n8nWebhookUrl: data.N8N_WEBHOOK_URL,
+    n8nWebhookSecret: data.N8N_WEBHOOK_SECRET,
   });
 }

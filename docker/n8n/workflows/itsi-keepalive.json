@@ -1,0 +1,55 @@
+{
+  "name": "ITSI - Keepalive Semanal Supabase",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "weeks",
+              "weeksInterval": 1,
+              "triggerAtDay": [1],
+              "triggerAtHour": 8
+            }
+          ]
+        }
+      },
+      "id": "schedule-weekly-keepalive",
+      "name": "Disparador Semanal",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [240, 300]
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "http://backend:3000/api/v1/health",
+        "options": {
+          "timeout": 10000
+        }
+      },
+      "id": "http-backend-health",
+      "name": "Consultar /api/v1/health",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [520, 300]
+    }
+  ],
+  "connections": {
+    "Disparador Semanal": {
+      "main": [
+        [
+          {
+            "node": "Consultar /api/v1/health",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "timezone": "America/Guayaquil"
+  }
+}

@@ -1,0 +1,118 @@
+{
+  "name": "ITSI - Notificación de Tickets",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "itsi-ticket",
+        "authentication": "headerAuth",
+        "responseMode": "onReceived",
+        "options": {}
+      },
+      "id": "webhook-itsi-ticket",
+      "name": "Webhook Ticket ITSI",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [240, 300],
+      "webhookId": "itsi-ticket"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "dest-email",
+              "name": "correo_destino",
+              "value": "={{ $json.body.suggested_area === 'Secretaría' ? 'secretaria@itsi.edu.ec' : ($json.body.suggested_area === 'Financiero' ? 'financiero@itsi.edu.ec' : 'atencion@itsi.edu.ec') }}",
+              "type": "string"
+            },
+            {
+              "id": "ticket-code",
+              "name": "ticket_code",
+              "value": "={{ $json.body.ticket_code }}",
+              "type": "string"
+            },
+            {
+              "id": "suggested-area",
+              "name": "suggested_area",
+              "value": "={{ $json.body.suggested_area }}",
+              "type": "string"
+            },
+            {
+              "id": "summary",
+              "name": "summary",
+              "value": "={{ $json.body.summary }}",
+              "type": "string"
+            },
+            {
+              "id": "contact-name",
+              "name": "contact_name",
+              "value": "={{ $json.body.contact_name || 'Anónimo' }}",
+              "type": "string"
+            },
+            {
+              "id": "contact-info",
+              "name": "contact_info",
+              "value": "={{ $json.body.contact_info || 'Sin datos de contacto' }}",
+              "type": "string"
+            },
+            {
+              "id": "created-at",
+              "name": "created_at",
+              "value": "={{ $json.body.created_at }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "edit-fields-routing",
+      "name": "Asignar correo destino",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [500, 300]
+    },
+    {
+      "parameters": {
+        "fromEmail": "asistente-virtual@itsi.edu.ec",
+        "toEmail": "={{ $json.correo_destino }}",
+        "subject": "=[Asistente ITSI] Nuevo ticket {{ $json.ticket_code }} ({{ $json.suggested_area }})",
+        "emailFormat": "text",
+        "text": "=Se ha generado un nuevo ticket de derivación en el Asistente Virtual ITSI.\n\nCódigo: {{ $json.ticket_code }}\nÁrea sugerida: {{ $json.suggested_area }}\nFecha: {{ $json.created_at }}\n\nResumen de la consulta:\n{{ $json.summary }}\n\nContacto:\nNombre: {{ $json.contact_name }}\nDato de contacto: {{ $json.contact_info }}\n\nPor favor gestione este ticket desde el panel de administración."
+      },
+      "id": "send-email-smtp",
+      "name": "Enviar correo SMTP",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [760, 300]
+    }
+  ],
+  "connections": {
+    "Webhook Ticket ITSI": {
+      "main": [
+        [
+          {
+            "node": "Asignar correo destino",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Asignar correo destino": {
+      "main": [
+        [
+          {
+            "node": "Enviar correo SMTP",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "timezone": "America/Guayaquil"
+  }
+}

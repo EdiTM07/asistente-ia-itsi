@@ -19,6 +19,7 @@ export function createSettingsRouter({ settingsController, adminMiddlewares }) {
     settingsController.updateSettings,
   );
   router.post('/admin/settings/test-ai', ...adminMiddlewares, settingsController.testAi);
+  router.post('/admin/settings/test-webhook', ...adminMiddlewares, settingsController.testWebhook);
 
   return router;
 }
