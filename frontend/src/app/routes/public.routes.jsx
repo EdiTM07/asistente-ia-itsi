@@ -5,6 +5,7 @@ import { ROUTES } from '../../config/constants.js';
 import { PublicLayout } from '../../shared/layouts/PublicLayout/index.js';
 import { Card } from '../../shared/components/ui/Card/index.js';
 import { UiCatalog } from '../../shared/components/ui/UiCatalog/index.js';
+import { ChatPage } from '../../features/chat/pages/ChatPage/index.js';
 
 function PlaceholderView({ title, subtitle, showCatalogLink = false }) {
   return (
@@ -32,16 +33,7 @@ PlaceholderView.propTypes = {
 
 export const publicRoutes = (
   <Route element={<PublicLayout />}>
-    <Route
-      path={ROUTES.HOME}
-      element={
-        <PlaceholderView
-          title={ES.placeholders.chatTitle}
-          subtitle={ES.placeholders.chatSubtitle}
-          showCatalogLink
-        />
-      }
-    />
+    <Route path={ROUTES.HOME} element={<ChatPage />} />
     <Route
       path={ROUTES.TICKET_STATUS}
       element={
