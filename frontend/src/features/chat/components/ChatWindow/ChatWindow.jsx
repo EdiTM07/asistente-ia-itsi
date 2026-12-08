@@ -107,9 +107,8 @@ export function ChatWindow({
       <SourcePanel source={selectedSource} onClose={() => setSelectedSource(null)} />
 
       <Toast
-        open={ticketNoticeOpen}
-        variant="info"
-        message={ES.chat.ticketComingSoon}
+        tone="info"
+        message={ticketNoticeOpen ? ES.chat.ticketComingSoon : ''}
         onClose={() => setTicketNoticeOpen(false)}
       />
     </section>

@@ -9,7 +9,7 @@ export function SourcePanel({ source, onClose }) {
 
   return (
     <Modal
-      open={isOpen}
+      isOpen={isOpen}
       onClose={onClose}
       title={title}
       footer={
