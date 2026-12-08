@@ -72,6 +72,11 @@ export default [
           mode: 'full',
         },
         {
+          type: 'shared-layout',
+          pattern: 'src/shared/layouts/**/*.{js,jsx}',
+          mode: 'full',
+        },
+        {
           type: 'shared-other',
           pattern: 'src/shared/**/*.{js,jsx}',
           mode: 'full',
@@ -123,6 +128,7 @@ export default [
                 'config',
                 'shared-api',
                 'shared-ui',
+                'shared-layout',
                 'shared-other',
                 'feature-page',
                 'feature-component',
@@ -171,6 +177,10 @@ export default [
               allow: ['shared-ui', 'shared-other', 'config'],
             },
             {
+              from: 'shared-layout',
+              allow: ['shared-layout', 'shared-ui', 'shared-other', 'config'],
+            },
+            {
               from: 'shared-api',
               allow: ['shared-api', 'shared-other', 'config'],
             },
@@ -200,7 +210,15 @@ export default [
     },
   },
   {
-    files: ['**/*.test.{js,jsx}', 'vitest.config.js', 'vite.config.js', 'eslint.config.js'],
+    files: [
+      '**/*.test.{js,jsx}',
+      'vitest.config.js',
+      'vite.config.js',
+      'tailwind.config.js',
+      'postcss.config.js',
+      'eslint.config.js',
+      'src/test-setup.js',
+    ],
     languageOptions: {
       globals: {
         ...globals.node,
