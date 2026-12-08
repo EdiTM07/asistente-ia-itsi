@@ -81,3 +81,65 @@ export function createLoginRateLimiter({
     },
   };
 }
+
+/**
+ * Creates a chat rate limiter enforcing max requests per window by client IP and by sessionId.
+ * Reads the dynamic limit via `getLimit()` (from `app_settings.rate_limit_chat_per_window`).
+ * @param {{ getLimit: () => Promise<number>, windowMs?: number, now?: () => number }} options
+ */
+export function createChatRateLimiter({
+  getLimit,
+  windowMs = 10 * 60 * 1000,
+  now = () => Date.now(),
+}) {
+  /** @type {Map<string, { count: number, resetAt: number }>} */
+  const buckets = new Map();
+
+  function consumeKey(key, limit) {
+    const current = buckets.get(key);
+    if (!current || current.resetAt <= now()) {
+      buckets.set(key, { count: 1, resetAt: now() + windowMs });
+      return true;
+    }
+    if (current.count >= limit) {
+      return false;
+    }
+    current.count += 1;
+    return true;
+  }
+
+  return {
+    /**
+     * Express middleware checking IP and sessionId against the configured chat window limit.
+     * @param {import('express').Request} req
+     * @param {import('express').Response} _res
+     * @param {import('express').NextFunction} next
+     */
+    async middleware(req, _res, next) {
+      try {
+        const limit = Math.max(1, Number(await getLimit()) || 20);
+        const ip = (req.ip || 'unknown').trim();
+        const sessionId =
+          typeof req.body?.sessionId === 'string' ? req.body.sessionId.trim() : 'anon';
+
+        const ipOk = consumeKey(`ip::${ip}`, limit);
+        const sessionOk = consumeKey(`session::${sessionId}`, limit);
+
+        if (!ipOk || !sessionOk) {
+          return next(
+            new RateLimitedError(
+              'Has alcanzado el límite temporal de consultas. Por favor intenta nuevamente en unos minutos.',
+            ),
+          );
+        }
+        return next();
+      } catch (err) {
+        return next(err);
+      }
+    },
+
+    reset() {
+      buckets.clear();
+    },
+  };
+}

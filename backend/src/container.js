@@ -11,7 +11,10 @@ import { createSequentialJobQueue } from './infrastructure/queue/sequential-job-
 import { createAuthGuard } from './shared/http/middlewares/auth-guard.js';
 import { requireRole } from './shared/http/middlewares/role-guard.js';
 import { csrfGuard } from './shared/http/middlewares/csrf-guard.js';
-import { createLoginRateLimiter } from './shared/http/middlewares/rate-limiters.js';
+import {
+  createChatRateLimiter,
+  createLoginRateLimiter,
+} from './shared/http/middlewares/rate-limiters.js';
 import { createAuditModule } from './modules/audit/index.js';
 import { createUsersModule } from './modules/users/index.js';
 import { createAuthModule } from './modules/auth/index.js';
@@ -20,6 +23,8 @@ import { createSettingsModule } from './modules/settings/index.js';
 import { createIngestionModule } from './modules/ingestion/index.js';
 import { createDocumentsModule } from './modules/documents/index.js';
 import { createKeyFactsModule } from './modules/key-facts/index.js';
+import { createRetrievalModule } from './modules/retrieval/index.js';
+import { createChatModule } from './modules/chat/index.js';
 import { createSystemModule } from './modules/system/index.js';
 
 /**
@@ -190,6 +195,25 @@ export function createContainer({
     maxUploadMb: env.maxUploadMb,
   });
 
+  const retrievalModule = createRetrievalModule({
+    db: resolvedDb,
+    embeddingProvider: resolvedEmbeddingProvider,
+    settingsService: settingsModule.service,
+  });
+
+  const chatRateLimiter = createChatRateLimiter({
+    getLimit: async () => Number(await settingsModule.service.get('rate_limit_chat_per_window')),
+  });
+
+  const chatModule = createChatModule({
+    db: resolvedDb,
+    retrievalService: retrievalModule.service,
+    llmProvider: resolvedLlmProvider,
+    settingsService: settingsModule.service,
+    chatRateLimiterMiddleware: chatRateLimiter.middleware,
+    logger: resolvedLogger,
+  });
+
   const systemModule = createSystemModule({
     db: resolvedDb,
     storageBucket: env.storageBucket,
@@ -205,6 +229,7 @@ export function createContainer({
     llmProvider: resolvedLlmProvider,
     embeddingProvider: resolvedEmbeddingProvider,
     loginRateLimiter: resolvedLoginRateLimiter,
+    chatRateLimiter,
     jobQueue,
     guards: {
       authGuard: guardHolder.authGuard,
@@ -221,6 +246,8 @@ export function createContainer({
       bulkIngestion: bulkIngestionModule,
       documents: documentsModule,
       keyFacts: keyFactsModule,
+      retrieval: retrievalModule,
+      chat: chatModule,
       system: systemModule,
     },
     async close() {
