@@ -29,6 +29,7 @@ import { createChatModule } from './modules/chat/index.js';
 import { createNotificationsModule } from './modules/notifications/index.js';
 import { createTicketsModule } from './modules/tickets/index.js';
 import { createMetricsModule } from './modules/metrics/index.js';
+import { createReportsModule } from './modules/reports/index.js';
 import { createSystemModule } from './modules/system/index.js';
 
 /**
@@ -258,6 +259,15 @@ export function createContainer({
     staffOrAdminMiddlewares,
   });
 
+  const reportsModule = createReportsModule({
+    db: resolvedDb,
+    settingsService: settingsModule.service,
+    llmProvider: resolvedLlmProvider,
+    auditService: auditModule.service,
+    staffOrAdminMiddlewares,
+    adminMiddlewares: adminOnlyMiddlewares,
+  });
+
   const systemModule = createSystemModule({
     db: resolvedDb,
     storageBucket: env.storageBucket,
@@ -300,6 +310,7 @@ export function createContainer({
       notifications: notificationsModule,
       tickets: ticketsModule,
       metrics: metricsModule,
+      reports: reportsModule,
       system: systemModule,
     },
     async close() {
