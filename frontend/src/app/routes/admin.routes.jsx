@@ -6,6 +6,15 @@ import { useAuth } from '../../features/auth/hooks/useAuth.js';
 import { AdminLayout } from '../../shared/layouts/AdminLayout/index.js';
 import { Card } from '../../shared/components/ui/Card/index.js';
 import { Spinner } from '../../shared/components/ui/Spinner/index.js';
+import { LoginPage } from '../../features/auth/pages/LoginPage/index.js';
+import { DashboardPage } from '../../features/dashboard/pages/DashboardPage/index.js';
+import { AdminTicketsPage } from '../../features/tickets/pages/AdminTicketsPage/index.js';
+import { UnansweredQuestionsPage } from '../../features/questions/pages/UnansweredQuestionsPage/index.js';
+import { DocumentsPage } from '../../features/documents/pages/DocumentsPage/index.js';
+import { KeyFactsPage } from '../../features/key-facts/pages/KeyFactsPage/index.js';
+import { SettingsPage } from '../../features/settings/pages/SettingsPage/index.js';
+import { UsersPage } from '../../features/users/pages/UsersPage/index.js';
+import { SystemPage } from '../../features/system/pages/SystemPage/index.js';
 
 function RequireAuth() {
   const { user, isLoading, isAuthenticated, logout } = useAuth();
@@ -37,71 +46,28 @@ RequireRole.propTypes = {
   allowedRoles: PropTypes.arrayOf(PropTypes.string).isRequired,
 };
 
-function AdminSectionPlaceholder({ title }) {
+function ReportsPlaceholder() {
   return (
-    <Card title={title} subtitle={ES.placeholders.adminSubtitle}>
+    <Card title={ES.nav.reports} subtitle={ES.placeholders.adminSubtitle}>
       <p className="text-sm text-slate-600 dark:text-slate-300">{ES.common.comingSoon}</p>
     </Card>
   );
 }
 
-AdminSectionPlaceholder.propTypes = {
-  title: PropTypes.string.isRequired,
-};
-
-function LoginPlaceholder() {
-  return (
-    <div className="min-h-screen flex items-center justify-center p-4 bg-slate-50 dark:bg-slate-950">
-      <div className="w-full max-w-md">
-        <Card title={ES.auth.loginTitle} subtitle={ES.placeholders.adminSubtitle}>
-          <p className="text-sm text-slate-600 dark:text-slate-300">{ES.common.comingSoon}</p>
-        </Card>
-      </div>
-    </div>
-  );
-}
-
 export const adminRoutes = (
   <>
-    <Route path={ROUTES.ADMIN_LOGIN} element={<LoginPlaceholder />} />
+    <Route path={ROUTES.ADMIN_LOGIN} element={<LoginPage />} />
     <Route element={<RequireAuth />}>
-      <Route
-        path={ROUTES.ADMIN_DASHBOARD}
-        element={<AdminSectionPlaceholder title={ES.nav.dashboard} />}
-      />
-      <Route
-        path={ROUTES.ADMIN_TICKETS}
-        element={<AdminSectionPlaceholder title={ES.nav.tickets} />}
-      />
-      <Route
-        path={ROUTES.ADMIN_QUESTIONS}
-        element={<AdminSectionPlaceholder title={ES.nav.questions} />}
-      />
-      <Route
-        path={ROUTES.ADMIN_REPORTS}
-        element={<AdminSectionPlaceholder title={ES.nav.reports} />}
-      />
+      <Route path={ROUTES.ADMIN_DASHBOARD} element={<DashboardPage />} />
+      <Route path={ROUTES.ADMIN_TICKETS} element={<AdminTicketsPage />} />
+      <Route path={ROUTES.ADMIN_QUESTIONS} element={<UnansweredQuestionsPage />} />
+      <Route path={ROUTES.ADMIN_REPORTS} element={<ReportsPlaceholder />} />
       <Route element={<RequireRole allowedRoles={[ROLES.ADMIN]} />}>
-        <Route
-          path={ROUTES.ADMIN_DOCUMENTS}
-          element={<AdminSectionPlaceholder title={ES.nav.documents} />}
-        />
-        <Route
-          path={ROUTES.ADMIN_KEY_FACTS}
-          element={<AdminSectionPlaceholder title={ES.nav.keyFacts} />}
-        />
-        <Route
-          path={ROUTES.ADMIN_USERS}
-          element={<AdminSectionPlaceholder title={ES.nav.users} />}
-        />
-        <Route
-          path={ROUTES.ADMIN_SETTINGS}
-          element={<AdminSectionPlaceholder title={ES.nav.settings} />}
-        />
-        <Route
-          path={ROUTES.ADMIN_SYSTEM}
-          element={<AdminSectionPlaceholder title={ES.nav.system} />}
-        />
+        <Route path={ROUTES.ADMIN_DOCUMENTS} element={<DocumentsPage />} />
+        <Route path={ROUTES.ADMIN_KEY_FACTS} element={<KeyFactsPage />} />
+        <Route path={ROUTES.ADMIN_USERS} element={<UsersPage />} />
+        <Route path={ROUTES.ADMIN_SETTINGS} element={<SettingsPage />} />
+        <Route path={ROUTES.ADMIN_SYSTEM} element={<SystemPage />} />
       </Route>
     </Route>
   </>

@@ -1,0 +1,242 @@
+import { useEffect, useState } from 'react';
+import { ES } from '../../../../shared/i18n/es.js';
+import { Card } from '../../../../shared/components/ui/Card/index.js';
+import { Tabs } from '../../../../shared/components/ui/Tabs/index.js';
+import { Input } from '../../../../shared/components/ui/Input/index.js';
+import { Textarea } from '../../../../shared/components/ui/Textarea/index.js';
+import { Button } from '../../../../shared/components/ui/Button/index.js';
+import { Toast } from '../../../../shared/components/ui/Toast/index.js';
+import { useSettings } from '../../hooks/useSettings.js';
+import { SuggestedQuestionsManager } from '../../components/SuggestedQuestionsManager/index.js';
+
+export function SettingsPage() {
+  const {
+    settings,
+    suggestedQuestions,
+    updateSettings,
+    testAi,
+    testWebhook,
+    createQuestion,
+    deleteQuestion,
+  } = useSettings();
+
+  const [tab, setTab] = useState('rag');
+  const [form, setForm] = useState(null);
+  const [toastMsg, setToastMsg] = useState('');
+  const [testResult, setTestResult] = useState('');
+
+  useEffect(() => {
+    if (settings && !form) {
+      setForm({ ...settings });
+    }
+  }, [form, settings]);
+
+  const setField = (key, value) => setForm((prev) => ({ ...(prev || {}), [key]: value }));
+
+  const handleSave = async (e) => {
+    e.preventDefault();
+    if (!form) return;
+    await updateSettings.mutateAsync({
+      similarity_threshold: Number(form.similarity_threshold),
+      similarity_high: Number(form.similarity_high),
+      retrieval_top_k: Number(form.retrieval_top_k),
+      chat_temperature: Number(form.chat_temperature),
+      max_question_chars: Number(form.max_question_chars),
+      rate_limit_chat_per_window: Number(form.rate_limit_chat_per_window),
+      retention_days_messages: Number(form.retention_days_messages),
+      institution_name: form.institution_name,
+      show_demo_notice: Boolean(form.show_demo_notice),
+      welcome_message: form.welcome_message,
+      legal_notice: form.legal_notice,
+      consent_text: form.consent_text,
+      system_prompt: form.system_prompt,
+      webhook_url: form.webhook_url || '',
+      webhook_timeout_ms: Number(form.webhook_timeout_ms),
+    });
+    setToastMsg(ES.admin.settings.savedToast);
+  };
+
+  const handleTestAi = async () => {
+    const res = await testAi.mutateAsync();
+    setTestResult(JSON.stringify(res));
+  };
+
+  const handleTestWebhook = async () => {
+    const res = await testWebhook.mutateAsync();
+    setTestResult(JSON.stringify(res));
+  };
+
+  const v = form || {};
+
+  return (
+    <div className="space-y-5">
+      <div>
+        <h1 className="text-xl sm:text-2xl font-bold text-slate-900 dark:text-slate-100">
+          {ES.admin.settings.title}
+        </h1>
+        <p className="text-sm text-slate-600 dark:text-slate-400">{ES.admin.settings.subtitle}</p>
+      </div>
+
+      <Tabs
+        activeTab={tab}
+        onChange={setTab}
+        tabs={[
+          { id: 'rag', label: ES.admin.settings.tabRag },
+          { id: 'messages', label: ES.admin.settings.tabMessages },
+          { id: 'webhook', label: ES.admin.settings.tabWebhook },
+        ]}
+      />
+
+      <Card>
+        <form onSubmit={handleSave} className="space-y-4">
+          {tab === 'rag' ? (
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <Input
+                type="number"
+                step="0.01"
+                label={ES.admin.settings.similarityThreshold}
+                value={v.similarity_threshold ?? ''}
+                onChange={(e) => setField('similarity_threshold', e.target.value)}
+              />
+              <Input
+                type="number"
+                step="0.01"
+                label={ES.admin.settings.similarityHigh}
+                value={v.similarity_high ?? ''}
+                onChange={(e) => setField('similarity_high', e.target.value)}
+              />
+              <Input
+                type="number"
+                label={ES.admin.settings.topK}
+                value={v.retrieval_top_k ?? ''}
+                onChange={(e) => setField('retrieval_top_k', e.target.value)}
+              />
+              <Input
+                type="number"
+                step="0.1"
+                label={ES.admin.settings.temperature}
+                value={v.chat_temperature ?? ''}
+                onChange={(e) => setField('chat_temperature', e.target.value)}
+              />
+              <Input
+                type="number"
+                label={ES.admin.settings.maxChars}
+                value={v.max_question_chars ?? ''}
+                onChange={(e) => setField('max_question_chars', e.target.value)}
+              />
+              <Input
+                type="number"
+                label={ES.admin.settings.retentionDays}
+                value={v.retention_days_messages ?? ''}
+                onChange={(e) => setField('retention_days_messages', e.target.value)}
+              />
+              <Input
+                label={ES.admin.settings.institutionName}
+                value={v.institution_name ?? ''}
+                onChange={(e) => setField('institution_name', e.target.value)}
+              />
+              <label className="flex items-center gap-2 text-sm text-slate-700 dark:text-slate-200 pt-6">
+                <input
+                  type="checkbox"
+                  checked={Boolean(v.show_demo_notice)}
+                  onChange={(e) => setField('show_demo_notice', e.target.checked)}
+                />
+                <span>{ES.admin.settings.showDemoNotice}</span>
+              </label>
+            </div>
+          ) : null}
+
+          {tab === 'messages' ? (
+            <div className="space-y-4">
+              <Textarea
+                label={ES.admin.settings.welcomeMessage}
+                rows={2}
+                value={v.welcome_message ?? ''}
+                onChange={(e) => setField('welcome_message', e.target.value)}
+              />
+              <Textarea
+                label={ES.admin.settings.legalNotice}
+                rows={2}
+                value={v.legal_notice ?? ''}
+                onChange={(e) => setField('legal_notice', e.target.value)}
+              />
+              <Textarea
+                label={ES.admin.settings.consentText}
+                rows={2}
+                value={v.consent_text ?? ''}
+                onChange={(e) => setField('consent_text', e.target.value)}
+              />
+              <Textarea
+                label={ES.admin.settings.systemPrompt}
+                rows={4}
+                value={v.system_prompt ?? ''}
+                onChange={(e) => setField('system_prompt', e.target.value)}
+              />
+            </div>
+          ) : null}
+
+          {tab === 'webhook' ? (
+            <div className="space-y-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <Input
+                  label={ES.admin.settings.webhookUrl}
+                  placeholder="http://n8n:5678/webhook/itsi-ticket"
+                  value={v.webhook_url ?? ''}
+                  onChange={(e) => setField('webhook_url', e.target.value)}
+                />
+                <Input
+                  type="number"
+                  label={ES.admin.settings.webhookTimeout}
+                  value={v.webhook_timeout_ms ?? ''}
+                  onChange={(e) => setField('webhook_timeout_ms', e.target.value)}
+                />
+              </div>
+
+              <div className="flex flex-wrap gap-2 pt-2">
+                <Button
+                  type="button"
+                  variant="secondary"
+                  disabled={testAi.isPending}
+                  onClick={handleTestAi}
+                >
+                  {ES.admin.settings.testAiButton}
+                </Button>
+                <Button
+                  type="button"
+                  variant="secondary"
+                  disabled={testWebhook.isPending}
+                  onClick={handleTestWebhook}
+                >
+                  {ES.admin.settings.testWebhookButton}
+                </Button>
+              </div>
+
+              {testResult ? (
+                <pre className="rounded-lg bg-slate-100 dark:bg-slate-800 p-3 text-xs overflow-x-auto">
+                  {testResult}
+                </pre>
+              ) : null}
+            </div>
+          ) : null}
+
+          <div className="pt-2">
+            <Button type="submit" variant="primary" disabled={updateSettings.isPending || !form}>
+              {ES.admin.settings.saveSettings}
+            </Button>
+          </div>
+        </form>
+
+        {tab === 'messages' ? (
+          <SuggestedQuestionsManager
+            questions={suggestedQuestions}
+            isBusy={createQuestion.isPending || deleteQuestion.isPending}
+            onAdd={(payload) => createQuestion.mutate(payload)}
+            onDelete={(id) => deleteQuestion.mutate(id)}
+          />
+        ) : null}
+      </Card>
+
+      <Toast message={toastMsg} tone="success" onClose={() => setToastMsg('')} />
+    </div>
+  );
+}

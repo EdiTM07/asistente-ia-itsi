@@ -2,6 +2,8 @@
  * Centralized Spanish UI strings for the entire ITSI frontend.
  * No literal UI strings should live inside JSX components.
  */
+import { ES_ADMIN } from './es.admin.js';
+
 export const ES = Object.freeze({
   app: {
     name: 'Asistente Virtual ITSI',
@@ -212,4 +214,5 @@ export const ES = Object.freeze({
     badgeError: 'Error',
     badgeInfo: 'Alta',
   },
+  admin: ES_ADMIN,
 });
