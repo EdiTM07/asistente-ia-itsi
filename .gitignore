@@ -33,6 +33,9 @@ backups/
 *.sql.gz
 *.dump
 
+# Private personal notes (NEVER commit)
+GUIA_PERSONAL_PROYECTO.md
+
 # OS & editor files
 .DS_Store
 Thumbs.db
