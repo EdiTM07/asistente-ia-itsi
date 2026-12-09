@@ -112,7 +112,7 @@ describe('reports utils & xlsx builder', () => {
 
     const service = createReportsService({
       reportsRepository: repo,
-      settingsService: { getSettings: vi.fn().mockResolvedValue({ institution_name: 'ITSI' }) },
+      settingsService: { getAll: vi.fn().mockResolvedValue({ institution_name: 'ITSI' }) },
       llmProvider,
       auditService: { record: vi.fn() },
     });

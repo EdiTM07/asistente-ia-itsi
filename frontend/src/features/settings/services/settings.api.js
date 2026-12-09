@@ -22,4 +22,16 @@ export const settingsApi = {
   deleteSuggestedQuestion(id) {
     return httpClient.delete(`/admin/suggested-questions/${encodeURIComponent(id)}`);
   },
+  loadSampleData() {
+    return httpClient.post('/admin/system/sample-data', {});
+  },
+  clearSampleData() {
+    return httpClient.delete('/admin/system/sample-data');
+  },
+  generateDemoReports() {
+    return httpClient.post('/admin/reports/demo-data', {});
+  },
+  clearDemoReports() {
+    return httpClient.delete('/admin/reports/demo-data');
+  },
 };

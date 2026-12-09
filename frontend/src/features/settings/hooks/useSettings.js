@@ -37,8 +37,29 @@ export function useSettings() {
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['admin-suggested-questions'] }),
   });
 
+  const loadSampleData = useMutation({
+    mutationFn: () => settingsApi.loadSampleData(),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['admin-documents'] }),
+  });
+
+  const clearSampleData = useMutation({
+    mutationFn: () => settingsApi.clearSampleData(),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['admin-documents'] }),
+  });
+
+  const generateDemoReports = useMutation({
+    mutationFn: () => settingsApi.generateDemoReports(),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['admin-report'] }),
+  });
+
+  const clearDemoReports = useMutation({
+    mutationFn: () => settingsApi.clearDemoReports(),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['admin-report'] }),
+  });
+
   return {
     settings: settingsQuery.data?.settings || null,
+    aiInfo: settingsQuery.data?.aiInfo || null,
     isLoading: settingsQuery.isLoading,
     suggestedQuestions: questionsQuery.data?.questions || [],
     updateSettings,
@@ -46,5 +67,9 @@ export function useSettings() {
     testWebhook,
     createQuestion,
     deleteQuestion,
+    loadSampleData,
+    clearSampleData,
+    generateDemoReports,
+    clearDemoReports,
   };
 }

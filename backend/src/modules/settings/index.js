@@ -22,6 +22,7 @@ export function createSettingsModule({
   auditService,
   adminMiddlewares = [],
   testWebhook = async () => ({ ok: false, error: 'Servicio de notificaciones no configurado.' }),
+  aiInfo = null,
 }) {
   const settingsRepository = createSettingsRepository({ db });
   const service = createSettingsService({
@@ -31,7 +32,7 @@ export function createSettingsModule({
     embeddingProvider,
     auditService,
   });
-  const controller = createSettingsController({ settingsService: service, testWebhook });
+  const controller = createSettingsController({ settingsService: service, testWebhook, aiInfo });
   const router = createSettingsRouter({ settingsController: controller, adminMiddlewares });
 
   return { router, service };

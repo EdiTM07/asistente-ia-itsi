@@ -35,7 +35,7 @@ export function createReportsService({
     const [raw, hasDemo, settings] = await Promise.all([
       reportsRepository.getExecutiveSummary({ from, to, area }),
       reportsRepository.hasDemoData(),
-      settingsService.getSettings(),
+      settingsService.getAll(),
     ]);
 
     const t = raw.totals;

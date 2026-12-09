@@ -6,24 +6,35 @@ import { Input } from '../../../../shared/components/ui/Input/index.js';
 import { Textarea } from '../../../../shared/components/ui/Textarea/index.js';
 import { Button } from '../../../../shared/components/ui/Button/index.js';
 import { Toast } from '../../../../shared/components/ui/Toast/index.js';
+import { ConfirmDialog } from '../../../../shared/components/ui/ConfirmDialog/index.js';
 import { useSettings } from '../../hooks/useSettings.js';
+import { SettingsStatusCards } from '../../components/SettingsStatusCards/index.js';
 import { SuggestedQuestionsManager } from '../../components/SuggestedQuestionsManager/index.js';
 import { EmbedSnippetPanel } from '../../components/EmbedSnippetPanel/index.js';
 
 export function SettingsPage() {
   const {
     settings,
+    aiInfo,
     suggestedQuestions,
     updateSettings,
     testAi,
     testWebhook,
     createQuestion,
     deleteQuestion,
+    loadSampleData,
+    clearSampleData,
+    generateDemoReports,
+    clearDemoReports,
   } = useSettings();
 
   const [tab, setTab] = useState('rag');
   const [form, setForm] = useState(null);
   const [toastMsg, setToastMsg] = useState('');
+  const [aiStatus, setAiStatus] = useState(null);
+  const [sampleStatus, setSampleStatus] = useState(null);
+  const [demoStatus, setDemoStatus] = useState(null);
+  const [confirmClearSample, setConfirmClearSample] = useState(false);
   const [testResult, setTestResult] = useState('');
 
   useEffect(() => {
@@ -58,8 +69,72 @@ export function SettingsPage() {
   };
 
   const handleTestAi = async () => {
-    const res = await testAi.mutateAsync();
-    setTestResult(JSON.stringify(res));
+    setAiStatus(null);
+    try {
+      const res = await testAi.mutateAsync();
+      setAiStatus({
+        ok: Boolean(res?.ok),
+        message: res?.ok
+          ? `Conexión exitosa · Chat: ${res.chatModel || 'OK'} (${res.responseMs ?? 0} ms) · Embeddings: ${res.embedModel || 'OK'} (${res.dimensions ?? 768} dims)`
+          : res?.error || 'Error al probar conexión con la IA.',
+      });
+    } catch (err) {
+      setAiStatus({ ok: false, message: err?.message || ES.common.errorGeneric });
+    }
+  };
+
+  const handleLoadSample = async () => {
+    setSampleStatus(null);
+    try {
+      const res = await loadSampleData.mutateAsync();
+      setSampleStatus({
+        ok: true,
+        message: `Datos de ejemplo cargados: ${res?.documents?.loaded ?? 0} documento(s) nuevos, ${res?.documents?.skipped ?? 0} omitidos, ${res?.keyFacts?.imported ?? 0} datos clave.`,
+      });
+    } catch (err) {
+      setSampleStatus({ ok: false, message: err?.message || ES.common.errorGeneric });
+    }
+  };
+
+  const handleClearSample = async () => {
+    setSampleStatus(null);
+    try {
+      const res = await clearSampleData.mutateAsync();
+      setConfirmClearSample(false);
+      setSampleStatus({
+        ok: true,
+        message: `Eliminados ${res?.deletedDocuments ?? 0} documentos y ${res?.deletedKeyFacts ?? 0} datos clave de ejemplo.`,
+      });
+    } catch (err) {
+      setConfirmClearSample(false);
+      setSampleStatus({ ok: false, message: err?.message || ES.common.errorGeneric });
+    }
+  };
+
+  const handleGenerateDemo = async () => {
+    setDemoStatus(null);
+    try {
+      const res = await generateDemoReports.mutateAsync();
+      setDemoStatus({
+        ok: true,
+        message: `Generados ${res?.queriesCreated ?? 300} consultas y ${res?.ticketsCreated ?? 25} tickets de demostración.`,
+      });
+    } catch (err) {
+      setDemoStatus({ ok: false, message: err?.message || ES.common.errorGeneric });
+    }
+  };
+
+  const handleClearDemo = async () => {
+    setDemoStatus(null);
+    try {
+      const res = await clearDemoReports.mutateAsync();
+      setDemoStatus({
+        ok: true,
+        message: `Eliminados ${res?.deletedConversations ?? 0} conversaciones y ${res?.deletedTickets ?? 0} tickets demo.`,
+      });
+    } catch (err) {
+      setDemoStatus({ ok: false, message: err?.message || ES.common.errorGeneric });
+    }
   };
 
   const handleTestWebhook = async () => {
@@ -70,13 +145,30 @@ export function SettingsPage() {
   const v = form || {};
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-6">
       <div>
         <h1 className="text-xl sm:text-2xl font-bold text-slate-900 dark:text-slate-100">
           {ES.admin.settings.title}
         </h1>
         <p className="text-sm text-slate-600 dark:text-slate-400">{ES.admin.settings.subtitle}</p>
       </div>
+
+      <SettingsStatusCards
+        aiInfo={aiInfo}
+        aiStatus={aiStatus}
+        isTestingAi={testAi.isPending}
+        onTestAi={handleTestAi}
+        sampleStatus={sampleStatus}
+        isLoadingSample={loadSampleData.isPending}
+        isClearingSample={clearSampleData.isPending}
+        onLoadSample={handleLoadSample}
+        onClearSample={() => setConfirmClearSample(true)}
+        demoStatus={demoStatus}
+        isGeneratingDemo={generateDemoReports.isPending}
+        isClearingDemo={clearDemoReports.isPending}
+        onGenerateDemo={handleGenerateDemo}
+        onClearDemo={handleClearDemo}
+      />
 
       <Tabs
         activeTab={tab}
@@ -198,14 +290,6 @@ export function SettingsPage() {
                 <Button
                   type="button"
                   variant="secondary"
-                  disabled={testAi.isPending}
-                  onClick={handleTestAi}
-                >
-                  {ES.admin.settings.testAiButton}
-                </Button>
-                <Button
-                  type="button"
-                  variant="secondary"
                   disabled={testWebhook.isPending}
                   onClick={handleTestWebhook}
                 >
@@ -241,6 +325,16 @@ export function SettingsPage() {
           />
         ) : null}
       </Card>
+
+      <ConfirmDialog
+        isOpen={confirmClearSample}
+        title={ES.admin.system.clearConfirmTitle}
+        message={ES.admin.system.clearConfirmBody}
+        danger
+        isLoading={clearSampleData.isPending}
+        onCancel={() => setConfirmClearSample(false)}
+        onConfirm={handleClearSample}
+      />
 
       <Toast message={toastMsg} tone="success" onClose={() => setToastMsg('')} />
     </div>

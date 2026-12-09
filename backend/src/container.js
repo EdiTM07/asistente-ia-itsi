@@ -178,6 +178,13 @@ export function createContainer({
     auditService: auditModule.service,
     adminMiddlewares: adminOnlyMiddlewares,
     testWebhook: () => notificationHolder.sendTestNotification(),
+    aiInfo: {
+      chatModel: env.geminiChatModel || 'No configurado',
+      fallbackModel: env.geminiFallbackModel || 'No configurado',
+      embedModel: env.geminiEmbedModel || 'gemini-embedding-001',
+      embeddingDimensions: env.embeddingDimensions || 768,
+      configured: Boolean(env.geminiApiKey),
+    },
   });
 
   const notificationsModule = createNotificationsModule({

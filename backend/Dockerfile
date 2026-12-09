@@ -9,6 +9,7 @@ RUN npm ci
 
 FROM deps AS dev
 COPY src ./src
+COPY seeds ./seeds
 RUN chown -R node:node /app
 USER node
 EXPOSE 3000
@@ -23,6 +24,7 @@ ENV NODE_ENV=production
 COPY --from=prod-deps /app/node_modules ./node_modules
 COPY package.json ./
 COPY src ./src
+COPY seeds ./seeds
 RUN chown -R node:node /app
 USER node
 EXPOSE 3000

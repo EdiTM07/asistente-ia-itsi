@@ -4,7 +4,7 @@ import { sendOk } from '../../shared/http/responses.js';
  * Creates HTTP handlers for settings and public configuration.
  * @param {{ settingsService: ReturnType<import('./settings.service.js').createSettingsService> }} deps
  */
-export function createSettingsController({ settingsService, testWebhook }) {
+export function createSettingsController({ settingsService, testWebhook, aiInfo = null }) {
   return {
     async getPublicConfig(_req, res, next) {
       try {
@@ -18,7 +18,7 @@ export function createSettingsController({ settingsService, testWebhook }) {
     async getSettings(_req, res, next) {
       try {
         const settings = await settingsService.getAll();
-        return sendOk(res, { settings });
+        return sendOk(res, { settings, aiInfo });
       } catch (err) {
         return next(err);
       }

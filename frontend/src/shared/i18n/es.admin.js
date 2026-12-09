@@ -192,6 +192,21 @@ export const ES_ADMIN = Object.freeze({
     savedToast: 'Configuración guardada.',
     testAiButton: 'Probar conexión con la IA',
     testWebhookButton: 'Enviar notificación de prueba',
+    aiCardTitle: 'Estado de conexión con la IA',
+    aiDbActiveTitle: 'Base de datos activa: Supabase (PostgreSQL + pgvector + Storage)',
+    aiDbActiveBody:
+      'Todos los documentos, vectores de 768 dimensiones y archivos originales se almacenan en tu proyecto de Supabase.',
+    sampleCardTitle: 'Datos de ejemplo para demostración',
+    sampleCardBody:
+      'Inserta 8 documentos oficiales de ejemplo (matrícula, aranceles, calendario, becas, certificados, homologación) con sus embeddings para probar el chat inmediatamente.',
+    demoReportsCardTitle: 'Datos de demostración de reportes',
+    demoReportsCardBody:
+      'Genera alrededor de 300 consultas simuladas distribuidas en los últimos 30 días y 25 tickets coherentes (marcados con is_demo = true) para probar todas las gráficas, tablas y exportaciones sin afectar los registros reales.',
+    demoReportsGenerate: 'Generar datos de demostración de reportes',
+    demoReportsClear: 'Eliminar datos de demostración',
+    testingAi: 'Probando conexión con la IA...',
+    loadingSample: 'Cargando documentos y embeddings...',
+    generatingDemo: 'Generando datos de demostración...',
     suggestedTitle: 'Preguntas sugeridas en el chat',
     suggestedPlaceholder: 'Escribe una nueva pregunta frecuente...',
     addSuggested: 'Agregar pregunta',
