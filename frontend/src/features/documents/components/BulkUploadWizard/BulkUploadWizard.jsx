@@ -65,18 +65,26 @@ export function BulkUploadWizard({
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
             <FileDropzone
               multiple
+              accept=".pdf,.docx,.md,.txt"
               prompt={
                 files.length > 0
-                  ? `${files.length} archivo(s) seleccionado(s)`
-                  : ES.admin.bulk.dropFilesLabel
+                  ? `${files.length} documento(s) seleccionado(s)`
+                  : 'Documentos (.md con YAML, .pdf, .docx, .txt)'
               }
-              onFilesSelected={onFilesChange}
+              hint="Solo documentos (PDF, DOCX, MD, TXT). No subas el manifiesto CSV aquí."
+              onFilesSelected={(selected) =>
+                onFilesChange(selected.filter((f) => /\.(pdf|docx|md|txt)$/i.test(f.name)))
+              }
             />
             <FileDropzone
               accept=".csv"
               multiple={false}
               prompt={manifestFile ? manifestFile.name : ES.admin.bulk.dropManifestLabel}
-              onFilesSelected={(list) => onManifestChange(list[0] || null)}
+              hint="Solo archivo manifiesto.csv (opcional)."
+              onFilesSelected={(list) => {
+                const csv = list.find((f) => /\.csv$/i.test(f.name)) || null;
+                onManifestChange(csv);
+              }}
             />
           </div>
 

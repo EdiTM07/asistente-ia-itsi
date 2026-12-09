@@ -9,6 +9,7 @@ import { Spinner } from '../../../../shared/components/ui/Spinner/index.js';
 import { useReports } from '../../hooks/useReports.js';
 import { ReportFiltersBar } from '../../components/ReportFiltersBar/index.js';
 import { ReportTabView } from '../../components/ReportTabView/index.js';
+import { PrintableReportPreview } from '../../components/PrintableReportPreview/index.js';
 
 const REPORT_TABS = [
   { id: 'executive', label: ES.admin.reports.tabExecutive },
@@ -54,19 +55,24 @@ export function ReportsPage() {
   const area = searchParams.get('area') || '';
   const compare = searchParams.get('compare') === 'true';
 
+  const [activePreset, setActivePreset] = useState('30d');
+  const [printMode, setPrintMode] = useState(false);
+  const [aiEnabled, setAiEnabled] = useState(false);
   const [aiDraft, setAiDraft] = useState('');
   const [aiDraftLabel, setAiDraftLabel] = useState('');
 
+  const effectiveTab = printMode ? 'executive' : tab;
   const {
     data,
     isLoading,
     isFetching,
+    updatedAt,
     refetch,
     aiSummary,
     generateDemo,
     clearDemo,
     downloadExport,
-  } = useReports(tab, { from, to, area, compare });
+  } = useReports(effectiveTab, { from, to, area, compare });
 
   const updateParams = (patch) => {
     const next = new URLSearchParams(searchParams);
@@ -84,39 +90,48 @@ export function ReportsPage() {
     const res = await aiSummary.mutateAsync({ from, to, area: area || undefined });
     setAiDraft(res.draft || '');
     setAiDraftLabel(res.label || '');
+    setAiEnabled(true);
   };
+
+  const handleTogglePrintAi = async () => {
+    if (aiEnabled) {
+      setAiEnabled(false);
+      return;
+    }
+    if (!aiDraft) {
+      await handleGenerateAi();
+    } else {
+      setAiEnabled(true);
+    }
+  };
+
+  if (printMode) {
+    return (
+      <PrintableReportPreview
+        data={data}
+        from={from}
+        to={to}
+        area={area}
+        aiEnabled={aiEnabled}
+        aiDraft={aiDraft}
+        aiDraftLabel={aiDraftLabel}
+        isGeneratingAi={aiSummary.isPending}
+        onToggleAi={handleTogglePrintAi}
+        onAiDraftChange={setAiDraft}
+        onBack={() => setPrintMode(false)}
+      />
+    );
+  }
 
   return (
     <div className="space-y-5">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h1 className="text-xl sm:text-2xl font-bold text-slate-900 dark:text-slate-100">
-            {ES.admin.reports.title}
-          </h1>
-          <p className="text-sm text-slate-600 dark:text-slate-400">
-            {ES.admin.reports.subtitle} ({from} → {to})
-          </p>
-        </div>
-
-        <div className="print:hidden flex flex-wrap gap-2">
-          <Button
-            size="sm"
-            variant="secondary"
-            onClick={() => downloadExport({ format: 'csv', tab, from, to, area })}
-          >
-            {ES.admin.reports.exportCsv}
-          </Button>
-          <Button
-            size="sm"
-            variant="secondary"
-            onClick={() => downloadExport({ format: 'xlsx', tab, from, to, area })}
-          >
-            {ES.admin.reports.exportXlsx}
-          </Button>
-          <Button size="sm" variant="primary" onClick={() => window.print()}>
-            {ES.admin.reports.printA4}
-          </Button>
-        </div>
+      <div>
+        <h1 className="text-xl sm:text-2xl font-bold text-slate-900 dark:text-slate-100">
+          Reportes e informes administrativos
+        </h1>
+        <p className="text-sm text-slate-600 dark:text-slate-400">
+          {ES.admin.reports.subtitle} ({from} → {to})
+        </p>
       </div>
 
       {data?.hasDemoData ? (
@@ -129,13 +144,24 @@ export function ReportsPage() {
       ) : null}
 
       <ReportFiltersBar
+        activePreset={activePreset}
         from={from}
         to={to}
         area={area}
         compare={compare}
-        onChange={updateParams}
-        onPreset={(preset) => updateParams(computePresetRange(preset))}
+        updatedAt={updatedAt}
+        onChange={(patch) => {
+          if (patch.from || patch.to) setActivePreset('custom');
+          updateParams(patch);
+        }}
+        onPreset={(preset) => {
+          setActivePreset(preset);
+          updateParams(computePresetRange(preset));
+        }}
         onRefresh={() => refetch()}
+        onExportExcel={() => downloadExport({ format: 'xlsx', tab, from, to, area })}
+        onExportCsv={() => downloadExport({ format: 'csv', tab, from, to, area })}
+        onOpenPrintable={() => setPrintMode(true)}
         isRefreshing={isFetching}
       />
 
@@ -183,10 +209,6 @@ export function ReportsPage() {
           isGeneratingAi={aiSummary.isPending}
         />
       )}
-
-      <p className="hidden print:block text-xs text-slate-500 pt-4 border-t border-slate-300">
-        {ES.admin.reports.printFooter}
-      </p>
     </div>
   );
 }

@@ -6,6 +6,12 @@ import { Table } from '../../../../shared/components/ui/Table/index.js';
 import { Badge } from '../../../../shared/components/ui/Badge/index.js';
 import { Button } from '../../../../shared/components/ui/Button/index.js';
 import { Textarea } from '../../../../shared/components/ui/Textarea/index.js';
+import { ReportCharts } from '../ReportCharts/index.js';
+
+function formatSeconds(ms) {
+  const n = Number(ms || 0);
+  return n ? `${(n / 1000).toFixed(2)} s` : '0.00 s';
+}
 
 function formatDelta(d) {
   if (!d) return '';
@@ -29,28 +35,60 @@ export function ReportTabView({
     const c = data.comparison || {};
     return (
       <div className="space-y-4">
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-          <StatCard
-            label="Consultas totales"
-            value={k.totalQueries ?? 0}
-            delta={formatDelta(c.totalQueries)}
-          />
-          <StatCard
-            label="Resolución automática"
-            value={`${k.autoResolutionPct ?? 0} %`}
-            delta={formatDelta(c.autoResolutionPct)}
-          />
-          <StatCard
-            label="Tickets creados"
-            value={k.ticketsCreated ?? 0}
-            delta={formatDelta(c.ticketsCreated)}
-          />
-          <StatCard
-            label="Calificación útil"
-            value={`${k.helpfulPct ?? 0} %`}
-            delta={`${k.avgLatencyMs ?? 0} ms prom.`}
-          />
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-7 gap-3">
+          <div className="rounded-xl border border-slate-200 bg-white p-3.5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+            <p className="text-xs text-slate-500 truncate">Total de consultas</p>
+            <p className="mt-1 text-2xl font-bold text-slate-900 dark:text-slate-100">
+              {k.totalQueries ?? 0}
+            </p>
+            {c.totalQueries ? (
+              <p className="mt-0.5 text-[11px] text-slate-500">{formatDelta(c.totalQueries)}</p>
+            ) : null}
+          </div>
+          <div className="rounded-xl border border-slate-200 bg-white p-3.5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+            <p className="text-xs text-slate-500 truncate">Respondidas con fuente</p>
+            <p className="mt-1 text-2xl font-bold text-emerald-700 dark:text-emerald-400">
+              {k.answeredWithSources ?? 0}
+            </p>
+          </div>
+          <div className="rounded-xl border border-slate-200 bg-white p-3.5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+            <p className="text-xs text-slate-500 truncate">Derivadas a ticket</p>
+            <p className="mt-1 text-2xl font-bold text-amber-600 dark:text-amber-400">
+              {k.escalatedQueries ?? 0}
+            </p>
+          </div>
+          <div className="rounded-xl border border-slate-200 bg-white p-3.5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+            <p className="text-xs text-slate-500 truncate">Tickets creados</p>
+            <p className="mt-1 text-2xl font-bold text-slate-900 dark:text-slate-100">
+              {k.ticketsCreated ?? 0}
+            </p>
+          </div>
+          <div className="rounded-xl border border-slate-200 bg-white p-3.5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+            <p className="text-xs text-slate-500 truncate">Resolución automática</p>
+            <p className="mt-1 text-2xl font-bold text-slate-900 dark:text-slate-100">
+              {k.autoResolutionPct ?? 0} %
+            </p>
+            <p className="text-[11px] text-slate-400">Con fuente / total</p>
+          </div>
+          <div className="rounded-xl border border-slate-200 bg-white p-3.5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+            <p className="text-xs text-slate-500 truncate">Calificadas &quot;Útil&quot;</p>
+            <p className="mt-1 text-2xl font-bold text-slate-900 dark:text-slate-100">
+              {k.helpfulPct ?? 0} %
+            </p>
+            <p className="text-[11px] text-slate-400">{k.ratedCount ?? 0} calificaciones</p>
+          </div>
+          <div className="rounded-xl border border-slate-200 bg-white p-3.5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+            <p className="text-xs text-slate-500 truncate">Tiempo promedio</p>
+            <p className="mt-1 text-2xl font-bold text-slate-900 dark:text-slate-100">
+              {formatSeconds(k.avgLatencyMs)}
+            </p>
+          </div>
         </div>
+
+        <ReportCharts
+          daily={data.daily || []}
+          confidenceDistribution={data.confidenceDistribution || []}
+        />
 
         <Card title={ES.admin.reports.findingsTitle}>
           <ul className="list-disc pl-5 space-y-1 text-sm text-slate-700 dark:text-slate-200">
