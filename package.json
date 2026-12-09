@@ -8,7 +8,8 @@
     "lint": "npm --prefix backend run lint && npm --prefix frontend run lint",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "test": "npm --prefix backend test && npm --prefix frontend test"
+    "test": "npm --prefix backend test && npm --prefix frontend test",
+    "eval": "npm --prefix backend run eval"
   },
   "devDependencies": {
     "husky": "^9.1.7",

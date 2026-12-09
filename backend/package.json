@@ -7,6 +7,7 @@
     "seed:admin": "node src/scripts/seed-admin.js",
     "seed:sample": "node src/scripts/seed-sample.js",
     "purge:old-data": "node src/scripts/purge-old-data.js",
+    "eval": "node src/scripts/eval.js",
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
     "format": "prettier --write .",

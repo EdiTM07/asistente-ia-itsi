@@ -46,7 +46,7 @@ seed-sample:
 	docker compose -f docker-compose.yml -f docker-compose.dev.yml exec backend npm run seed:sample
 
 eval:
-	@echo "Disponible a partir de la Fase 17 (evaluacion)."
+	npm run eval
 
 backup:
 	@echo "Disponible a partir de la Fase 18 (respaldos)."
