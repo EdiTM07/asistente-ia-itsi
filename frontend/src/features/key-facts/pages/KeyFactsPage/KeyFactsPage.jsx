@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react';
+import { Pencil, Plus, Trash2, Upload } from 'lucide-react';
 import { ES } from '../../../../shared/i18n/es.js';
 import { Card } from '../../../../shared/components/ui/Card/index.js';
 import { Table } from '../../../../shared/components/ui/Table/index.js';
@@ -51,20 +52,26 @@ export function KeyFactsPage() {
       key: 'actions',
       header: ES.admin.keyFacts.colActions,
       render: (r) => (
-        <div className="flex gap-1.5">
-          <Button
-            size="sm"
-            variant="secondary"
+        <div className="flex items-center gap-1.5">
+          <button
+            type="button"
+            aria-label={`${ES.common.edit} ${r.factLabel}`}
             onClick={() => {
               setEditing(r);
               setModalOpen(true);
             }}
+            className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-800 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-100 transition-colors"
           >
-            {ES.common.edit}
-          </Button>
-          <Button size="sm" variant="danger" onClick={() => handleDelete(r.id)}>
-            {ES.common.delete}
-          </Button>
+            <Pencil className="h-4 w-4" aria-hidden="true" />
+          </button>
+          <button
+            type="button"
+            aria-label={`${ES.common.delete} ${r.factLabel}`}
+            onClick={() => handleDelete(r.id)}
+            className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-rose-600 hover:bg-rose-50 dark:text-rose-400 dark:hover:bg-rose-950/50 transition-colors"
+          >
+            <Trash2 className="h-4 w-4" aria-hidden="true" />
+          </button>
         </div>
       ),
     },
@@ -88,7 +95,8 @@ export function KeyFactsPage() {
             onChange={handleCsvFile}
           />
           <Button variant="secondary" size="sm" onClick={() => csvInputRef.current?.click()}>
-            {ES.admin.keyFacts.importCsv}
+            <Upload className="h-4 w-4" aria-hidden="true" />
+            <span>{ES.admin.keyFacts.importCsv}</span>
           </Button>
           <Button
             variant="primary"
@@ -98,7 +106,8 @@ export function KeyFactsPage() {
               setModalOpen(true);
             }}
           >
-            {ES.admin.keyFacts.addFact}
+            <Plus className="h-4 w-4" aria-hidden="true" />
+            <span>{ES.admin.keyFacts.addFact}</span>
           </Button>
         </div>
       </div>

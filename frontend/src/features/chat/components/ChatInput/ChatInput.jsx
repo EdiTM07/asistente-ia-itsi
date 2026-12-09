@@ -1,6 +1,6 @@
 import PropTypes from 'prop-types';
+import { Send } from 'lucide-react';
 import { ES } from '../../../../shared/i18n/es.js';
-import { Button } from '../../../../shared/components/ui/Button/index.js';
 import { VoiceButton } from '../VoiceButton/index.js';
 
 export function ChatInput({
@@ -60,22 +60,31 @@ export function ChatInput({
         </p>
       ) : null}
 
-      <div className="flex items-end gap-2">
-        <div className="min-w-0 flex-1">
+      <div className="flex items-center gap-2">
+        <div className="relative min-w-0 flex-1">
           <label htmlFor="chat-question-input" className="sr-only">
             {ES.chat.inputLabel}
           </label>
           <textarea
             id="chat-question-input"
-            rows={2}
+            rows={1}
             value={value}
             maxLength={maxChars}
             disabled={isSending}
             onChange={(e) => onChange(e.target.value)}
             onKeyDown={handleKeyDown}
             placeholder={ES.chat.inputPlaceholder}
-            className="block w-full resize-none rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-itsi-500 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:bg-slate-900"
+            className="block w-full resize-none rounded-xl border border-slate-200 bg-slate-50/70 pl-3.5 pr-16 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-itsi-500 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:bg-slate-900"
           />
+          <span
+            className={`pointer-events-none absolute right-3 bottom-2 text-[11px] tabular-nums ${
+              isOverLimit
+                ? 'font-semibold text-rose-600 dark:text-rose-400'
+                : 'text-slate-400 dark:text-slate-500'
+            }`}
+          >
+            {value.length} / {maxChars}
+          </span>
         </div>
 
         <VoiceButton
@@ -85,27 +94,15 @@ export function ChatInput({
           onToggle={onToggleVoice}
         />
 
-        <Button
+        <button
           type="submit"
-          variant="primary"
-          size="md"
+          aria-label={sendLabel}
+          title={sendLabel}
           disabled={submitDisabled}
-          className="h-10 shrink-0 px-3.5 sm:px-4"
+          className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-itsi-800 text-white hover:bg-itsi-900 disabled:bg-slate-400 dark:bg-itsi-500 dark:text-slate-950 dark:hover:bg-itsi-400 dark:disabled:bg-slate-700 transition-colors"
         >
-          {sendLabel}
-        </Button>
-      </div>
-
-      <div className="mt-1.5 flex items-center justify-end">
-        <span
-          className={`text-[11px] tabular-nums ${
-            isOverLimit
-              ? 'font-semibold text-rose-600 dark:text-rose-400'
-              : 'text-slate-500 dark:text-slate-400'
-          }`}
-        >
-          {value.length} / {maxChars}
-        </span>
+          <Send className="h-4 w-4" aria-hidden="true" />
+        </button>
       </div>
     </form>
   );
