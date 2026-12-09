@@ -1,3 +1,4 @@
+import path from 'node:path';
 import { ValidationError } from '../../../core/errors/index.js';
 import { validateFileSignature } from '../../../shared/http/middlewares/upload.js';
 import { extractMarkdownOrText } from './md-txt.extractor.js';
@@ -5,16 +6,23 @@ import { extractPdf } from './pdf.extractor.js';
 import { extractDocx } from './docx.extractor.js';
 
 /**
- * Validates file signature and dispatches extraction based on file extension.
+ * Validates file signature (rejecting legacy `.doc`) and dispatches extraction by extension.
  * @param {{ fileName: string, buffer: Buffer }} input
- * @returns {Promise<{ ext: string, text: string, pages: Array<{ page: number | null, text: string }>, metadata: Record<string, string>, requiresOcr: boolean }>}
  */
 export async function extractDocumentContent({ fileName, buffer }) {
+  const rawExt = path.extname(fileName || '').toLowerCase();
+  if (rawExt === '.doc') {
+    throw new ValidationError(
+      'No se acepta el formato antiguo .doc. Guarda el archivo como .docx o .pdf e intenta nuevamente.',
+      [{ field: 'file', issue: 'Formato .doc no permitido' }],
+    );
+  }
+
   const ext = validateFileSignature(fileName, buffer);
 
   if (ext === '.md' || ext === '.txt') {
     const res = await extractMarkdownOrText(buffer);
-    return { ext, ...res };
+    return { ext, rawPageCount: 1, ...res };
   }
   if (ext === '.pdf') {
     const res = await extractPdf(buffer);

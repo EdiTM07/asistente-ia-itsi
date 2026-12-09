@@ -83,6 +83,49 @@ export function createDocumentController({ documentService }) {
       }
     },
 
+    async preview(req, res, next) {
+      try {
+        const files = req.files?.files || (req.file ? [req.file] : []);
+        const useAi = req.query?.useAi === 'true' || req.body?.useAi === 'true';
+        const result = await documentService.previewFiles({ files, useAi });
+        return sendOk(res, result);
+      } catch (err) {
+        return next(err);
+      }
+    },
+
+    async undoVersion(req, res, next) {
+      try {
+        const result = await documentService.undoVersion({
+          documentId: req.validated.params.id,
+          previousDocumentId: req.validated.body.previousDocumentId,
+          actorId: req.user.id,
+        });
+        return sendOk(res, result);
+      } catch (err) {
+        return next(err);
+      }
+    },
+
+    async extractKeyFacts(req, res, next) {
+      try {
+        const result = await documentService.extractKeyFactsFromDocument(req.validated.params.id);
+        return sendOk(res, result);
+      } catch (err) {
+        return next(err);
+      }
+    },
+
+    downloadWordTemplate(_req, res) {
+      const buffer = documentService.getWordTemplateBuffer();
+      res.setHeader(
+        'Content-Type',
+        'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+      );
+      res.setHeader('Content-Disposition', 'attachment; filename="plantilla-documento-itsi.docx"');
+      return res.status(200).send(buffer);
+    },
+
     downloadDocumentTemplate(_req, res) {
       res.setHeader('Content-Type', 'text/markdown; charset=utf-8');
       res.setHeader('Content-Disposition', 'attachment; filename="plantilla-documento.md"');

@@ -12,9 +12,11 @@ import { ConfirmDialog } from '../../../../shared/components/ui/ConfirmDialog/in
 import { Toast } from '../../../../shared/components/ui/Toast/index.js';
 import { useDocuments } from '../../hooks/useDocuments.js';
 import { useBulkUpload } from '../../hooks/useBulkUpload.js';
+import { useSmartUpload } from '../../hooks/useSmartUpload.js';
 import { DocumentUploadModal } from '../../components/DocumentUploadModal/index.js';
 import { DocumentChunksModal } from '../../components/DocumentChunksModal/index.js';
 import { BulkUploadWizard } from '../../components/BulkUploadWizard/index.js';
+import { QuickUploadFlow } from '../../components/QuickUploadFlow/index.js';
 
 const STATUS_OPTIONS = [
   { value: '', label: ES.admin.tickets.filterAll },
@@ -35,6 +37,7 @@ export function DocumentsPage() {
 
   const docs = useDocuments({ search, status }, chunksDocId);
   const bulk = useBulkUpload();
+  const smart = useSmartUpload();
 
   const handleUploadSingle = async (formData) => {
     setUploadError('');
@@ -156,17 +159,17 @@ export function DocumentsPage() {
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
+          <Button variant="secondary" size="sm" onClick={() => docs.downloadTemplate('docx')}>
+            <Download className="h-4 w-4" aria-hidden="true" />
+            <span>Plantilla Word (.docx)</span>
+          </Button>
           <Button variant="secondary" size="sm" onClick={() => docs.downloadTemplate('doc')}>
             <Download className="h-4 w-4" aria-hidden="true" />
             <span>{ES.admin.documents.downloadDocTemplate}</span>
           </Button>
-          <Button variant="secondary" size="sm" onClick={() => docs.downloadTemplate('manifest')}>
-            <Download className="h-4 w-4" aria-hidden="true" />
-            <span>{ES.admin.documents.downloadManifestTemplate}</span>
-          </Button>
-          <Button variant="primary" size="sm" onClick={() => setUploadOpen(true)}>
+          <Button variant="primary" size="sm" onClick={() => setTab('upload')}>
             <Upload className="h-4 w-4" aria-hidden="true" />
-            <span>{ES.admin.documents.uploadSingle}</span>
+            <span>Subir PDF / DOCX</span>
           </Button>
         </div>
       </div>
@@ -176,11 +179,32 @@ export function DocumentsPage() {
         onChange={setTab}
         tabs={[
           { id: 'list', label: ES.admin.documents.tabList },
-          { id: 'bulk', label: ES.admin.documents.tabBulk },
+          { id: 'upload', label: 'Subir documentos (2 pasos)' },
+          { id: 'bulk', label: 'Avanzado (manifiesto.csv / YAML)' },
         ]}
       />
 
-      {tab === 'list' ? (
+      {tab === 'upload' ? (
+        <Card>
+          <QuickUploadFlow
+            step={smart.step}
+            useAi={smart.useAi}
+            onUseAiChange={smart.setUseAi}
+            rows={smart.rows}
+            results={smart.results}
+            isAnalyzing={smart.isAnalyzing}
+            isUploading={smart.isUploading}
+            progress={smart.progress}
+            error={smart.error}
+            onFilesPicked={smart.analyzeFiles}
+            onUpdateRow={smart.updateRow}
+            onApplyToAll={smart.applyToAll}
+            onConfirmUpload={smart.confirmUpload}
+            onUndoVersion={smart.undoSuperseded}
+            onReset={smart.reset}
+          />
+        </Card>
+      ) : tab === 'list' ? (
         <Card>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-4">
             <Input

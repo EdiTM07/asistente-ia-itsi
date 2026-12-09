@@ -37,6 +37,74 @@ export function createDocumentService({
       return documentRepository.findChunksByDocumentId(id);
     },
 
+    async previewFiles({ files = [], useAi = false }) {
+      if (!files || files.length === 0) {
+        throw new ValidationError('Debe adjuntar al menos un archivo para previsualizar.', [
+          { field: 'files', issue: 'Al menos un archivo es obligatorio' },
+        ]);
+      }
+      const existingDocuments = await documentRepository.findActiveSummaries();
+      const items = [];
+      for (const file of files) {
+        try {
+          const item = await ingestionService.previewDocument({
+            fileName: file.originalname,
+            buffer: file.buffer,
+            existingDocuments,
+            useAi,
+          });
+          items.push({ ...item, error: null });
+        } catch (err) {
+          items.push({
+            fileName: file.originalname,
+            requiresOcr: false,
+            suggested: null,
+            aiSuggested: false,
+            warnings: [],
+            extractionQuality: null,
+            extractedTextPreview: '',
+            chunksPreview: [],
+            totalChunks: 0,
+            versionMatch: null,
+            error: err?.message || 'Error al analizar el archivo.',
+          });
+        }
+      }
+      return { items };
+    },
+
+    getWordTemplateBuffer() {
+      return ingestionService.buildWordTemplate();
+    },
+
+    async extractKeyFactsFromDocument(documentId) {
+      const doc = await this.getById(documentId);
+      const chunks = await documentRepository.findChunksByDocumentId(documentId);
+      const text = chunks.map((c) => c.content).join('\n\n');
+      const facts = await ingestionService.extractKeyFactsFromText({ title: doc.title, text });
+      return { documentId: doc.id, documentTitle: doc.title, facts };
+    },
+
+    async undoVersion({ documentId, previousDocumentId, actorId }) {
+      const newDoc = await this.getById(documentId);
+      const prevDoc = await this.getById(previousDocumentId);
+
+      await runInTransaction(async (tx) => {
+        await documentRepository.updateStatus(newDoc.id, 'derogado', tx);
+        await documentRepository.updateStatus(prevDoc.id, 'vigente', tx);
+      });
+
+      await auditService.record({
+        userId: actorId,
+        action: 'document.undo_version',
+        entity: 'documents',
+        entityId: documentId,
+        detail: { repealedId: newDoc.id, reactivatedId: prevDoc.id },
+      });
+
+      return { repealedId: newDoc.id, reactivatedId: prevDoc.id };
+    },
+
     /**
      * Ingests a single uploaded document: validates, checks OCR & idempotency, embeds,
      * saves original to private Storage, supersedes prior active version, and stores chunks atomically.
@@ -75,26 +143,46 @@ export function createDocumentService({
       }
 
       await reportStage('dividiendo');
-      const { metadata, fileHash } = prepared;
-      const existing = await documentRepository.findByCodeAndVersion(
-        metadata.docCode,
-        metadata.version,
-      );
+      const { fileHash, warnings = [] } = prepared;
+      const metadata = { ...prepared.metadata };
+      let targetSupersededDoc = null;
 
-      if (existing) {
-        if (existing.fileHash === fileHash) {
-          return {
-            status: 'omitido',
-            requiresOcr: false,
-            reason: 'duplicate_hash',
-            document: existing,
-            chunksCreated: 0,
-            message: 'Documento omitido: la misma versión con idéntico contenido ya existe.',
-          };
-        }
-        throw new ConflictError(
-          `Ya existe el documento ${metadata.docCode} versión ${metadata.version} con contenido diferente.`,
+      if (formMetadata.supersedeDocumentId) {
+        targetSupersededDoc = await documentRepository.findById(
+          String(formMetadata.supersedeDocumentId),
         );
+        if (targetSupersededDoc) {
+          metadata.docCode = targetSupersededDoc.docCode;
+          metadata.version = ingestionService.nextVersion(targetSupersededDoc.version);
+        }
+      }
+
+      if (!metadata.version) {
+        metadata.version = 'v1';
+      }
+
+      if (metadata.docCode) {
+        const existing = await documentRepository.findByCodeAndVersion(
+          metadata.docCode,
+          metadata.version,
+        );
+
+        if (existing) {
+          if (existing.fileHash === fileHash) {
+            return {
+              status: 'omitido',
+              requiresOcr: false,
+              reason: 'duplicate_hash',
+              document: existing,
+              chunksCreated: 0,
+              warnings,
+              message: 'Documento omitido: la misma versión con idéntico contenido ya existe.',
+            };
+          }
+          throw new ConflictError(
+            `Ya existe el documento ${metadata.docCode} versión ${metadata.version} con contenido diferente.`,
+          );
+        }
       }
 
       await reportStage('embeddings');
@@ -111,6 +199,11 @@ export function createDocumentService({
 
       try {
         await runInTransaction(async (tx) => {
+          if (!metadata.docCode) {
+            const year = new Date().getUTCFullYear();
+            metadata.docCode = await documentRepository.nextDocCodeSequence(year, tx);
+          }
+
           if (metadata.status === 'vigente') {
             superseded = await documentRepository.supersedeActiveByCode(metadata.docCode, tx);
           }
@@ -163,6 +256,8 @@ export function createDocumentService({
         document: { ...createdDoc, chunksCount: chunksWithEmbeddings.length },
         chunksCreated: chunksWithEmbeddings.length,
         supersededCount: superseded.length,
+        supersededDocumentId: superseded[0]?.id || targetSupersededDoc?.id || null,
+        warnings,
       };
     },
 

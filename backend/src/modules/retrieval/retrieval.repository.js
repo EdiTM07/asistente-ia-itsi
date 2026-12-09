@@ -35,7 +35,7 @@ export function createRetrievalRepository({ db }) {
     async matchChunks({ queryEmbedding, matchCount, minSimilarity }) {
       const result = await db.query(
         `SELECT m.id, m.document_id, m.document_title, m.doc_code, m.section,
-                m.content, m.valid_from, m.similarity
+                m.content, m.valid_from, m.similarity, d.created_at AS uploaded_at
          FROM itsi.match_chunks($1::extensions.vector(768), $2, $3) m
          JOIN itsi.documents d ON d.id = m.document_id
          WHERE (d.valid_from IS NULL OR d.valid_from <= CURRENT_DATE)
@@ -52,6 +52,7 @@ export function createRetrievalRepository({ db }) {
         section: row.section ? String(row.section) : null,
         content: String(row.content),
         validFrom: formatDateOnly(row.valid_from),
+        uploadedAt: formatDateOnly(row.uploaded_at),
         similarity: Number(row.similarity),
       }));
     },

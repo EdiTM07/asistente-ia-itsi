@@ -37,6 +37,12 @@ export function useDocuments(filters, chunksDocId) {
     onSuccess: invalidate,
   });
 
+  const undoVersion = useMutation({
+    mutationFn: ({ documentId, previousDocumentId }) =>
+      documentsApi.undoVersion(documentId, previousDocumentId),
+    onSuccess: invalidate,
+  });
+
   return {
     documents: listQuery.data?.documents || [],
     isLoading: listQuery.isLoading,
@@ -46,6 +52,7 @@ export function useDocuments(filters, chunksDocId) {
     updateStatus,
     remove,
     reprocess,
+    undoVersion,
     downloadTemplate: documentsApi.downloadTemplate,
   };
 }

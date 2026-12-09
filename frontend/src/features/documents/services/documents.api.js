@@ -18,8 +18,27 @@ export const documentsApi = {
     return httpClient.get(`/admin/documents${qs ? `?${qs}` : ''}`);
   },
 
+  previewFiles(files, { useAi = false } = {}) {
+    const fd = new FormData();
+    files.forEach((f) => fd.append('files', f));
+    return httpClient.post(`/admin/documents/preview?useAi=${useAi ? 'true' : 'false'}`, fd);
+  },
+
   uploadSingle(formData) {
     return httpClient.post('/admin/documents', formData);
+  },
+
+  undoVersion(documentId, previousDocumentId) {
+    return httpClient.post(`/admin/documents/${encodeURIComponent(documentId)}/undo-version`, {
+      previousDocumentId,
+    });
+  },
+
+  extractKeyFacts(documentId) {
+    return httpClient.post(
+      `/admin/documents/${encodeURIComponent(documentId)}/extract-key-facts`,
+      {},
+    );
   },
 
   getChunks(id) {
@@ -39,6 +58,11 @@ export const documentsApi = {
   },
 
   async downloadTemplate(type) {
+    if (type === 'docx') {
+      const blob = await httpClient.get('/admin/templates/document.docx', { responseType: 'blob' });
+      triggerDownload(blob, 'plantilla-documento-itsi.docx');
+      return;
+    }
     const path =
       type === 'manifest' ? '/admin/templates/manifest.csv' : '/admin/templates/document.md';
     const blob = await httpClient.get(path, { responseType: 'blob' });

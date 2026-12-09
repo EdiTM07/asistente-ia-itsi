@@ -1,9 +1,10 @@
 import { Router } from 'express';
 import { validate } from '../../shared/http/middlewares/validate.js';
-import { createSingleFileUpload } from '../../shared/http/middlewares/upload.js';
+import { createBulkUpload, createSingleFileUpload } from '../../shared/http/middlewares/upload.js';
 import {
   documentIdParamsSchema,
   listDocumentsQuerySchema,
+  undoVersionBodySchema,
   updateDocumentStatusBodySchema,
 } from './document.schemas.js';
 
@@ -18,7 +19,13 @@ import {
 export function createDocumentRouter({ documentController, adminMiddlewares, maxUploadMb }) {
   const router = Router();
   const uploadSingle = createSingleFileUpload({ fieldName: 'file', maxUploadMb });
+  const uploadPreview = createBulkUpload({ maxUploadMb });
 
+  router.get(
+    '/admin/templates/document.docx',
+    ...adminMiddlewares,
+    documentController.downloadWordTemplate,
+  );
   router.get(
     '/admin/templates/document.md',
     ...adminMiddlewares,
@@ -30,6 +37,12 @@ export function createDocumentRouter({ documentController, adminMiddlewares, max
     documentController.downloadManifestTemplate,
   );
 
+  router.post(
+    '/admin/documents/preview',
+    ...adminMiddlewares,
+    uploadPreview,
+    documentController.preview,
+  );
   router.get(
     '/admin/documents',
     ...adminMiddlewares,
@@ -54,6 +67,18 @@ export function createDocumentRouter({ documentController, adminMiddlewares, max
     ...adminMiddlewares,
     validate({ params: documentIdParamsSchema, body: updateDocumentStatusBodySchema }),
     documentController.updateStatus,
+  );
+  router.post(
+    '/admin/documents/:id/undo-version',
+    ...adminMiddlewares,
+    validate({ params: documentIdParamsSchema, body: undoVersionBodySchema }),
+    documentController.undoVersion,
+  );
+  router.post(
+    '/admin/documents/:id/extract-key-facts',
+    ...adminMiddlewares,
+    validate({ params: documentIdParamsSchema }),
+    documentController.extractKeyFacts,
   );
   router.delete(
     '/admin/documents/:id',

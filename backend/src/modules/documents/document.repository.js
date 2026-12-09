@@ -59,6 +59,36 @@ export function createDocumentRepository({ db }) {
       return result.rowCount > 0 ? mapDocumentRow(result.rows[0]) : null;
     },
 
+    async nextDocCodeSequence(year, tx) {
+      const result = await exec(tx).query(
+        `INSERT INTO itsi.document_sequences (year, last_number)
+         VALUES ($1, 1)
+         ON CONFLICT (year) DO UPDATE
+         SET last_number = itsi.document_sequences.last_number + 1
+         RETURNING last_number`,
+        [year],
+      );
+      const seq = Number(result.rows[0].last_number);
+      return `DOC-${year}-${String(seq).padStart(4, '0')}`;
+    },
+
+    async findActiveSummaries() {
+      const result = await db.query(
+        `SELECT id, doc_code, title, version, status
+         FROM itsi.documents
+         WHERE status = 'vigente'
+         ORDER BY created_at DESC
+         LIMIT 500`,
+      );
+      return result.rows.map((r) => ({
+        id: String(r.id),
+        docCode: String(r.doc_code),
+        title: String(r.title),
+        version: String(r.version),
+        status: String(r.status),
+      }));
+    },
+
     async findByCodeAndVersion(docCode, version, tx) {
       const result = await exec(tx).query(
         `SELECT * FROM itsi.documents WHERE doc_code = $1 AND version = $2 LIMIT 1`,
@@ -142,8 +172,8 @@ export function createDocumentRepository({ db }) {
       await exec(tx).query(`DELETE FROM itsi.chunks WHERE document_id = $1`, [documentId]);
     },
 
-    async updateStatus(id, status) {
-      const result = await db.query(
+    async updateStatus(id, status, tx) {
+      const result = await exec(tx).query(
         `UPDATE itsi.documents
          SET status = $2, updated_at = now()
          WHERE id = $1

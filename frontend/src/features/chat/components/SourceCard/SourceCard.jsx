@@ -2,8 +2,19 @@ import PropTypes from 'prop-types';
 import { BookOpen } from 'lucide-react';
 import { ES } from '../../../../shared/i18n/es.js';
 
+function formatDmy(iso) {
+  if (!iso) return '';
+  const m = String(iso).match(/^(\d{4})-(\d{2})-(\d{2})/);
+  return m ? `${m[3]}/${m[2]}/${m[1]}` : String(iso);
+}
+
 export function SourceCard({ source, onSelect }) {
   const title = source.documentTitle || source.title || ES.chat.sourceModalTitle;
+  const dateLabel = source.validFrom
+    ? `${ES.chat.sourceValidFrom}: ${source.validFrom}`
+    : source.uploadedAt
+      ? `Documento cargado el ${formatDmy(source.uploadedAt)}`
+      : '';
 
   return (
     <button
@@ -21,10 +32,8 @@ export function SourceCard({ source, onSelect }) {
       {source.section ? (
         <p className="text-xs text-slate-600 dark:text-slate-300 line-clamp-1">{source.section}</p>
       ) : null}
-      {source.validFrom ? (
-        <p className="text-[11px] text-slate-500 dark:text-slate-400">
-          {ES.chat.sourceValidFrom}: {source.validFrom}
-        </p>
+      {dateLabel ? (
+        <p className="text-[11px] text-slate-500 dark:text-slate-400">{dateLabel}</p>
       ) : null}
     </button>
   );
@@ -38,6 +47,7 @@ SourceCard.propTypes = {
     title: PropTypes.string,
     section: PropTypes.string,
     validFrom: PropTypes.string,
+    uploadedAt: PropTypes.string,
     excerpt: PropTypes.string,
   }).isRequired,
   onSelect: PropTypes.func.isRequired,

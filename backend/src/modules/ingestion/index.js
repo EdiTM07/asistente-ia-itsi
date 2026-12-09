@@ -17,8 +17,8 @@ import { createBulkRouter } from './bulk.routes.js';
  *   maxUploadMb?: number
  * }} deps
  */
-export function createIngestionModule({ embeddingProvider }) {
-  const service = createIngestionService({ embeddingProvider });
+export function createIngestionModule({ embeddingProvider, llmProvider = null }) {
+  const service = createIngestionService({ embeddingProvider, llmProvider });
 
   /**
    * Wires bulk batch routes and service once `documentsService` is available in `container.js`.

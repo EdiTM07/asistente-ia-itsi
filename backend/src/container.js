@@ -209,6 +209,7 @@ export function createContainer({
 
   const ingestionModule = createIngestionModule({
     embeddingProvider: resolvedEmbeddingProvider,
+    llmProvider: resolvedLlmProvider,
   });
 
   const documentsModule = createDocumentsModule({

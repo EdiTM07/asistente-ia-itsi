@@ -10,6 +10,15 @@ export function useKeyFacts() {
     queryFn: () => keyFactsApi.list(),
   });
 
+  const docsQuery = useQuery({
+    queryKey: ['admin-key-facts-docs'],
+    queryFn: () => keyFactsApi.listDocuments(),
+  });
+
+  const extractFromDoc = useMutation({
+    mutationFn: (documentId) => keyFactsApi.extractFromDocument(documentId),
+  });
+
   const create = useMutation({
     mutationFn: (payload) => keyFactsApi.create(payload),
     onSuccess: invalidate,
@@ -32,10 +41,12 @@ export function useKeyFacts() {
 
   return {
     keyFacts: listQuery.data?.keyFacts || [],
+    documents: docsQuery.data?.documents || [],
     isLoading: listQuery.isLoading,
     create,
     update,
     remove,
     importCsv,
+    extractFromDoc,
   };
 }

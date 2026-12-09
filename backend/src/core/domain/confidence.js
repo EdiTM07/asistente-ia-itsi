@@ -79,6 +79,7 @@ export function filterVerifiedSources({ sourceIds, chunks = [], keyFacts = [] })
         documentTitle: chunk.documentTitle,
         section: chunk.section,
         validFrom: chunk.validFrom,
+        uploadedAt: chunk.uploadedAt || null,
         excerpt: chunk.content,
       });
       continue;

@@ -9,6 +9,24 @@ const ARTICLE_REGEX = /^((?:Art(?:[ií]culo|\.)\s*\d+[A-Za-z0-9.-]*)(?:\s*[-:.�
  * @returns {Array<{ section: string, page: number | null, body: string }>}
  */
 function splitIntoSections(pages) {
+  const hasExplicitStructure = pages.some((p) =>
+    p.text.split('\n').some((l) => {
+      const t = l.trim();
+      return HEADING_REGEX.test(t) || ARTICLE_REGEX.test(t);
+    }),
+  );
+
+  // Headingless multi-page PDF: keep page boundaries so every chunk preserves its exact page number
+  if (!hasExplicitStructure && pages.length > 1) {
+    return pages
+      .filter((p) => p.text.trim().length > 0)
+      .map((p) => ({
+        section: p.page ? `Página ${p.page}` : 'General',
+        page: p.page,
+        body: p.text.trim(),
+      }));
+  }
+
   const sections = [];
   let current = { section: 'General', page: pages[0]?.page ?? null, lines: [] };
 

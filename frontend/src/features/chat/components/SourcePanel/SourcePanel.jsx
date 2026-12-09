@@ -3,6 +3,12 @@ import { ES } from '../../../../shared/i18n/es.js';
 import { Modal } from '../../../../shared/components/ui/Modal/index.js';
 import { Button } from '../../../../shared/components/ui/Button/index.js';
 
+function formatDmy(iso) {
+  if (!iso) return '';
+  const m = String(iso).match(/^(\d{4})-(\d{2})-(\d{2})/);
+  return m ? `${m[3]}/${m[2]}/${m[1]}` : String(iso);
+}
+
 export function SourcePanel({ source, onClose }) {
   const isOpen = Boolean(source);
   const title = source?.documentTitle || source?.title || ES.chat.sourceModalTitle;
@@ -36,6 +42,11 @@ export function SourcePanel({ source, onClose }) {
                 </dt>
                 <dd>{source.validFrom}</dd>
               </div>
+            ) : source.uploadedAt ? (
+              <div>
+                <dt className="font-semibold text-slate-800 dark:text-slate-100">Fecha</dt>
+                <dd>Documento cargado el {formatDmy(source.uploadedAt)}</dd>
+              </div>
             ) : null}
           </dl>
 
@@ -61,6 +72,7 @@ SourcePanel.propTypes = {
     title: PropTypes.string,
     section: PropTypes.string,
     validFrom: PropTypes.string,
+    uploadedAt: PropTypes.string,
     excerpt: PropTypes.string,
   }),
   onClose: PropTypes.func.isRequired,

@@ -4,23 +4,45 @@ import { hashFileBuffer } from '../../shared/crypto/hash-file.js';
 import { extractDocumentContent } from './extractors/index.js';
 import { parseCsvRecords } from './extractors/csv.extractor.js';
 import { chunkDocument } from './chunker.js';
+import {
+  evaluateExtractionQuality,
+  suggestDocType,
+  suggestDocumentMetadata,
+  titleFromFileName,
+} from './metadata-suggester.js';
+import { findLikelyVersionMatch, nextDocumentVersion } from './version-detector.js';
+import { buildOfficialDocxTemplate } from './docx-template.js';
 
 const DATE_REGEX = /^\d{4}-\d{2}-\d{2}$/;
 
+const KEY_FACTS_AI_SCHEMA = {
+  type: 'object',
+  properties: {
+    facts: {
+      type: 'array',
+      items: {
+        type: 'object',
+        properties: {
+          topic: { type: 'string' },
+          factLabel: { type: 'string' },
+          factValue: { type: 'string' },
+          validFrom: { type: 'string' },
+        },
+        required: ['topic', 'factLabel', 'factValue'],
+      },
+    },
+  },
+  required: ['facts'],
+};
+
 const resolvedMetadataSchema = z
   .object({
-    docCode: z.string().trim().min(2, 'doc_code es obligatorio').max(80),
-    title: z.string().trim().min(3, 'title es obligatorio').max(250),
-    docType: z.enum([
-      'reglamento',
-      'instructivo',
-      'formato',
-      'calendario',
-      'arancel',
-      'circular',
-      'faq',
-    ]),
-    version: z.string().trim().min(1, 'version es obligatoria').max(40),
+    docCode: z.string().trim().min(2).max(80).optional(),
+    title: z.string().trim().min(3, 'El título es obligatorio (mín. 3 caracteres).').max(250),
+    docType: z
+      .enum(['reglamento', 'instructivo', 'formato', 'calendario', 'arancel', 'circular', 'faq'])
+      .default('instructivo'),
+    version: z.string().trim().min(1).max(40).optional(),
     status: z.enum(['vigente', 'derogado', 'borrador']).default('vigente'),
     issuedOn: z
       .string()
@@ -44,12 +66,7 @@ const resolvedMetadataSchema = z
     path: ['validTo'],
   });
 
-/**
- * Merges metadata with priority: formMetadata > yamlMetadata.
- * @param {Record<string, unknown>} yamlMeta
- * @param {Record<string, unknown>} formMeta
- */
-function mergeMetadata(yamlMeta, formMeta) {
+function mergeMetadata(yamlMeta, formMeta, fallbackTitle, sampleText) {
   const keys = [
     'docCode',
     'title',
@@ -71,19 +88,101 @@ function mergeMetadata(yamlMeta, formMeta) {
       merged[key] = chosen;
     }
   }
+  if (!merged.title) {
+    merged.title = fallbackTitle;
+  }
+  if (!merged.docType) {
+    merged.docType = suggestDocType(String(merged.title), sampleText);
+  }
   return merged;
 }
 
 /**
- * Creates the ingestion service responsible for extraction, metadata resolution, chunking,
- * embedding generation, and CSV parsing.
- * @param {{ embeddingProvider: import('../../core/ports/embedding-provider.port.js').EmbeddingProvider }} deps
+ * Creates the ingestion service responsible for extraction, smart metadata suggestions,
+ * version detection, chunking, embedding generation, and AI-assisted key-fact extraction.
+ * @param {{
+ *   embeddingProvider: import('../../core/ports/embedding-provider.port.js').EmbeddingProvider,
+ *   llmProvider?: import('../../core/ports/llm-provider.port.js').LlmProvider
+ * }} deps
  */
-export function createIngestionService({ embeddingProvider }) {
+export function createIngestionService({ embeddingProvider, llmProvider = null }) {
   return {
     /**
-     * Extracts text & YAML metadata, validates merged metadata, chunks content, and embeds chunks.
-     * @param {{ fileName: string, buffer: Buffer, formMetadata?: Record<string, unknown>, skipEmbeddings?: boolean }} input
+     * Previews a document without saving: extracts text, evaluates extraction quality,
+     * suggests metadata (heuristics + optional AI), previews chunks, and detects version matches.
+     */
+    async previewDocument({ fileName, buffer, existingDocuments = [], useAi = false }) {
+      const extracted = await extractDocumentContent({ fileName, buffer });
+      if (extracted.requiresOcr) {
+        return {
+          fileName,
+          requiresOcr: true,
+          suggested: null,
+          aiSuggested: false,
+          warnings: [
+            'El PDF parece escaneado (sin texto seleccionable) y requiere OCR antes de cargarse.',
+          ],
+          extractionQuality: {
+            pageCount: extracted.rawPageCount || 1,
+            totalChars: 0,
+            charsPerPage: 0,
+            unreadableRatio: 1,
+            level: 'baja',
+            warning: 'Sin texto seleccionable.',
+          },
+          extractedTextPreview: '',
+          chunksPreview: [],
+          versionMatch: null,
+        };
+      }
+
+      const extractionQuality = evaluateExtractionQuality({
+        text: extracted.text,
+        pages: extracted.pages,
+        rawPageCount: extracted.rawPageCount,
+      });
+
+      const { suggested, aiSuggested, warnings } = await suggestDocumentMetadata({
+        fileName,
+        text: extracted.text,
+        extractedMetadata: extracted.metadata,
+        llmProvider,
+        useAi,
+      });
+
+      if (extractionQuality.warning) {
+        warnings.push(extractionQuality.warning);
+      }
+
+      const chunks = chunkDocument({
+        title: suggested.title,
+        pages: extracted.pages,
+      });
+
+      const versionMatch = findLikelyVersionMatch(suggested.title, existingDocuments);
+
+      return {
+        fileName,
+        requiresOcr: false,
+        suggested,
+        aiSuggested,
+        warnings,
+        extractionQuality,
+        extractedTextPreview: extracted.text.slice(0, 1800),
+        chunksPreview: chunks.slice(0, 8).map((c) => ({
+          position: c.position,
+          section: c.section,
+          page: c.page,
+          tokens: c.tokens,
+          excerpt: c.content.slice(0, 260),
+        })),
+        totalChunks: chunks.length,
+        versionMatch,
+      };
+    },
+
+    /**
+     * Extracts text & metadata, validates (only title + readable text required), chunks, and embeds.
      */
     async prepareDocument({ fileName, buffer, formMetadata = {}, skipEmbeddings = false }) {
       const fileHash = hashFileBuffer(buffer);
@@ -96,11 +195,13 @@ export function createIngestionService({ embeddingProvider }) {
           ext: extracted.ext,
           metadata: null,
           chunks: [],
+          warnings: [],
           embedModel: embeddingProvider.modelName,
         };
       }
 
-      const merged = mergeMetadata(extracted.metadata, formMetadata);
+      const fallbackTitle = titleFromFileName(fileName);
+      const merged = mergeMetadata(extracted.metadata, formMetadata, fallbackTitle, extracted.text);
       const parsedMeta = resolvedMetadataSchema.safeParse(merged);
       if (!parsedMeta.success) {
         const details = parsedMeta.error.issues.map((issue) => ({
@@ -110,6 +211,13 @@ export function createIngestionService({ embeddingProvider }) {
         throw new ValidationError(
           'Los metadatos del documento están incompletos o son inválidos.',
           details,
+        );
+      }
+
+      const warnings = [];
+      if (!parsedMeta.data.validFrom) {
+        warnings.push(
+          'Documento cargado sin fecha de vigencia; en las citas se mostrará la fecha de carga.',
         );
       }
 
@@ -131,6 +239,7 @@ export function createIngestionService({ embeddingProvider }) {
           ext: extracted.ext,
           metadata: parsedMeta.data,
           chunks,
+          warnings,
           embedModel: embeddingProvider.modelName,
         };
       }
@@ -152,14 +261,11 @@ export function createIngestionService({ embeddingProvider }) {
         ext: extracted.ext,
         metadata: parsedMeta.data,
         chunks: chunksWithEmbeddings,
+        warnings,
         embedModel: embeddingProvider.modelName,
       };
     },
 
-    /**
-     * Generates embeddings for pre-chunked document segments.
-     * @param {Array<{ section: string, page: number | null, position: number, content: string, tokens: number }>} chunks
-     */
     async embedChunks(chunks) {
       const embeddings = await embeddingProvider.embed(
         chunks.map((c) => c.content),
@@ -173,10 +279,42 @@ export function createIngestionService({ embeddingProvider }) {
     },
 
     /**
-     * Parses a CSV buffer into headers and normalized row records.
-     * @param {Buffer | string} input
-     * @returns {{ headers: string[], rows: Array<Record<string, string>> }}
+     * AI-assisted key-fact extraction from document text for mandatory human review.
+     * Never writes to the database directly.
      */
+    async extractKeyFactsFromText({ title, text }) {
+      if (!llmProvider) {
+        return [];
+      }
+      const res = await llmProvider.generateJson({
+        systemPrompt:
+          'Extrae datos clave exactos (fechas, montos, aranceles, plazos, porcentajes, requisitos puntuales) del documento oficial del ITSI. Devuelve JSON con { "facts": [{ "topic", "factLabel", "factValue", "validFrom" }] }. No inventes datos que no estén en el texto.',
+        userPrompt: `Documento: ${title}\n\nContenido:\n${String(text || '').slice(0, 8000)}`,
+        schema: KEY_FACTS_AI_SCHEMA,
+        temperature: 0.1,
+      });
+      const rawFacts = Array.isArray(res?.json?.facts) ? res.json.facts : [];
+      return rawFacts
+        .filter((f) => f.topic && f.factLabel && f.factValue)
+        .slice(0, 20)
+        .map((f) => ({
+          topic: String(f.topic).trim().slice(0, 150),
+          factLabel: String(f.factLabel).trim().slice(0, 150),
+          factValue: String(f.factValue).trim().slice(0, 500),
+          validFrom: /^\d{4}-\d{2}-\d{2}$/.test(String(f.validFrom || ''))
+            ? String(f.validFrom)
+            : '',
+        }));
+    },
+
+    buildWordTemplate() {
+      return buildOfficialDocxTemplate();
+    },
+
+    nextVersion(currentVersion) {
+      return nextDocumentVersion(currentVersion);
+    },
+
     parseCsv(input) {
       const text = Buffer.isBuffer(input) ? input.toString('utf8') : String(input || '');
       return parseCsvRecords(text);

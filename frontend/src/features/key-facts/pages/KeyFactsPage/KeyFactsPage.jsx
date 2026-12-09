@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { Pencil, Plus, Trash2, Upload } from 'lucide-react';
+import { Pencil, Plus, Sparkles, Trash2, Upload } from 'lucide-react';
 import { ES } from '../../../../shared/i18n/es.js';
 import { Card } from '../../../../shared/components/ui/Card/index.js';
 import { Table } from '../../../../shared/components/ui/Table/index.js';
@@ -7,10 +7,12 @@ import { Button } from '../../../../shared/components/ui/Button/index.js';
 import { Toast } from '../../../../shared/components/ui/Toast/index.js';
 import { useKeyFacts } from '../../hooks/useKeyFacts.js';
 import { KeyFactModal } from '../../components/KeyFactModal/index.js';
+import { AiKeyFactsModal } from '../../components/AiKeyFactsModal/index.js';
 
 export function KeyFactsPage() {
-  const { keyFacts, create, update, remove, importCsv } = useKeyFacts();
+  const { keyFacts, documents, create, update, remove, importCsv, extractFromDoc } = useKeyFacts();
   const [modalOpen, setModalOpen] = useState(false);
+  const [aiOpen, setAiOpen] = useState(false);
   const [editing, setEditing] = useState(null);
   const [toastMsg, setToastMsg] = useState('');
   const csvInputRef = useRef(null);
@@ -24,6 +26,20 @@ export function KeyFactsPage() {
     setModalOpen(false);
     setEditing(null);
     setToastMsg(ES.admin.keyFacts.savedToast);
+  };
+
+  const handleInlineBlur = async (row, field, nextVal) => {
+    const trimmed = nextVal.trim();
+    if (!trimmed || trimmed === row[field]) return;
+    await update.mutateAsync({ id: row.id, payload: { [field]: trimmed } });
+    setToastMsg(ES.admin.keyFacts.savedToast);
+  };
+
+  const handleSaveAiApproved = async (factsList) => {
+    for (const fact of factsList) {
+      await create.mutateAsync(fact);
+    }
+    setToastMsg(`${factsList.length} dato(s) clave guardados tras revisión.`);
   };
 
   const handleDelete = async (id) => {
@@ -40,9 +56,42 @@ export function KeyFactsPage() {
   };
 
   const columns = [
-    { key: 'topic', header: ES.admin.keyFacts.colTopic, render: (r) => r.topic },
-    { key: 'label', header: ES.admin.keyFacts.colLabel, render: (r) => r.factLabel },
-    { key: 'value', header: ES.admin.keyFacts.colValue, render: (r) => r.factValue },
+    {
+      key: 'topic',
+      header: ES.admin.keyFacts.colTopic,
+      render: (r) => (
+        <input
+          type="text"
+          defaultValue={r.topic}
+          onBlur={(e) => handleInlineBlur(r, 'topic', e.target.value)}
+          className="w-full min-w-[110px] rounded-md border border-transparent hover:border-slate-200 focus:border-itsi-500 bg-transparent px-1.5 py-1 text-sm focus:bg-white dark:focus:bg-slate-900"
+        />
+      ),
+    },
+    {
+      key: 'label',
+      header: ES.admin.keyFacts.colLabel,
+      render: (r) => (
+        <input
+          type="text"
+          defaultValue={r.factLabel}
+          onBlur={(e) => handleInlineBlur(r, 'factLabel', e.target.value)}
+          className="w-full min-w-[140px] rounded-md border border-transparent hover:border-slate-200 focus:border-itsi-500 bg-transparent px-1.5 py-1 text-sm focus:bg-white dark:focus:bg-slate-900"
+        />
+      ),
+    },
+    {
+      key: 'value',
+      header: ES.admin.keyFacts.colValue,
+      render: (r) => (
+        <input
+          type="text"
+          defaultValue={r.factValue}
+          onBlur={(e) => handleInlineBlur(r, 'factValue', e.target.value)}
+          className="w-full min-w-[160px] rounded-md border border-transparent hover:border-slate-200 focus:border-itsi-500 bg-transparent px-1.5 py-1 text-sm focus:bg-white dark:focus:bg-slate-900"
+        />
+      ),
+    },
     {
       key: 'validity',
       header: ES.admin.keyFacts.colValidity,
@@ -94,6 +143,10 @@ export function KeyFactsPage() {
             className="hidden"
             onChange={handleCsvFile}
           />
+          <Button variant="secondary" size="sm" onClick={() => setAiOpen(true)}>
+            <Sparkles className="h-4 w-4" aria-hidden="true" />
+            <span>Extraer con IA</span>
+          </Button>
           <Button variant="secondary" size="sm" onClick={() => csvInputRef.current?.click()}>
             <Upload className="h-4 w-4" aria-hidden="true" />
             <span>{ES.admin.keyFacts.importCsv}</span>
@@ -116,7 +169,7 @@ export function KeyFactsPage() {
         <Table
           columns={columns}
           rows={keyFacts}
-          getRowKey={(r) => r.id}
+          getRowKey={(r) => `${r.id}-${r.updatedAt || r.factValue}`}
           emptyMessage={ES.admin.keyFacts.empty}
         />
       </Card>
@@ -130,6 +183,16 @@ export function KeyFactsPage() {
         editingFact={editing}
         isSaving={create.isPending || update.isPending}
         onSubmit={handleSave}
+      />
+
+      <AiKeyFactsModal
+        isOpen={aiOpen}
+        onClose={() => setAiOpen(false)}
+        documents={documents}
+        isExtracting={extractFromDoc.isPending}
+        isSaving={create.isPending}
+        onExtract={(docId) => extractFromDoc.mutateAsync(docId)}
+        onSaveSelected={handleSaveAiApproved}
       />
 
       <Toast message={toastMsg} tone="success" onClose={() => setToastMsg('')} />

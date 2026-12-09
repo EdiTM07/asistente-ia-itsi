@@ -18,4 +18,13 @@ export const keyFactsApi = {
     fd.append('file', file);
     return httpClient.post('/admin/key-facts/import', fd);
   },
+  listDocuments() {
+    return httpClient.get('/admin/documents?status=vigente');
+  },
+  extractFromDocument(documentId) {
+    return httpClient.post(
+      `/admin/documents/${encodeURIComponent(documentId)}/extract-key-facts`,
+      {},
+    );
+  },
 };
