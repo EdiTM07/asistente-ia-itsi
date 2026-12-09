@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { CheckCircle2 } from 'lucide-react';
 import { ES } from '../../../../shared/i18n/es.js';
 import { Card } from '../../../../shared/components/ui/Card/index.js';
 import { Table } from '../../../../shared/components/ui/Table/index.js';
@@ -38,7 +39,8 @@ export function UnansweredQuestionsPage() {
           disabled={markHandled.isPending}
           onClick={() => handleMark(r.latestMessageId)}
         >
-          {ES.admin.questions.markHandled}
+          <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
+          <span>{ES.admin.questions.markHandled}</span>
         </Button>
       ),
     },

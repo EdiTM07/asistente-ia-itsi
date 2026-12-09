@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Archive, Download, FileText, RefreshCw, RotateCcw, Trash2, Upload } from 'lucide-react';
 import { ES } from '../../../../shared/i18n/es.js';
 import { Card } from '../../../../shared/components/ui/Card/index.js';
 import { Tabs } from '../../../../shared/components/ui/Tabs/index.js';
@@ -73,22 +74,53 @@ export function DocumentsPage() {
     {
       key: 'actions',
       header: ES.admin.documents.colActions,
-      render: (r) => (
-        <div className="flex flex-wrap gap-1.5">
-          <Button size="sm" variant="secondary" onClick={() => setChunksDocId(r.id)}>
-            {ES.admin.documents.viewChunks}
-          </Button>
-          <Button size="sm" variant="ghost" onClick={() => handleToggleStatus(r)}>
-            {r.status === 'vigente' ? ES.admin.documents.repeal : ES.admin.documents.reactivate}
-          </Button>
-          <Button size="sm" variant="ghost" onClick={() => handleReprocess(r.id)}>
-            {ES.admin.documents.reprocess}
-          </Button>
-          <Button size="sm" variant="danger" onClick={() => setDeleteTarget(r)}>
-            {ES.admin.documents.deleteDoc}
-          </Button>
-        </div>
-      ),
+      render: (r) => {
+        const isActive = r.status === 'vigente';
+        return (
+          <div className="flex items-center gap-1 whitespace-nowrap">
+            <button
+              type="button"
+              title={ES.admin.documents.viewChunks}
+              aria-label={`${ES.admin.documents.viewChunks} ${r.title}`}
+              onClick={() => setChunksDocId(r.id)}
+              className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-slate-600 hover:bg-slate-100 hover:text-itsi-700 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-itsi-300 transition-colors"
+            >
+              <FileText className="h-4 w-4" aria-hidden="true" />
+            </button>
+            <button
+              type="button"
+              title={isActive ? ES.admin.documents.repeal : ES.admin.documents.reactivate}
+              aria-label={`${isActive ? ES.admin.documents.repeal : ES.admin.documents.reactivate} ${r.title}`}
+              onClick={() => handleToggleStatus(r)}
+              className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-slate-600 hover:bg-amber-50 hover:text-amber-700 dark:text-slate-300 dark:hover:bg-amber-950/50 dark:hover:text-amber-300 transition-colors"
+            >
+              {isActive ? (
+                <Archive className="h-4 w-4" aria-hidden="true" />
+              ) : (
+                <RotateCcw className="h-4 w-4" aria-hidden="true" />
+              )}
+            </button>
+            <button
+              type="button"
+              title={ES.admin.documents.reprocess}
+              aria-label={`${ES.admin.documents.reprocess} ${r.title}`}
+              onClick={() => handleReprocess(r.id)}
+              className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-slate-600 hover:bg-itsi-50 hover:text-itsi-700 dark:text-slate-300 dark:hover:bg-itsi-950/50 dark:hover:text-itsi-300 transition-colors"
+            >
+              <RefreshCw className="h-4 w-4" aria-hidden="true" />
+            </button>
+            <button
+              type="button"
+              title={ES.admin.documents.deleteDoc}
+              aria-label={`${ES.admin.documents.deleteDoc} ${r.title}`}
+              onClick={() => setDeleteTarget(r)}
+              className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-rose-600 hover:bg-rose-50 dark:text-rose-400 dark:hover:bg-rose-950/50 transition-colors"
+            >
+              <Trash2 className="h-4 w-4" aria-hidden="true" />
+            </button>
+          </div>
+        );
+      },
     },
   ];
 
@@ -104,14 +136,17 @@ export function DocumentsPage() {
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
-          <Button variant="ghost" size="sm" onClick={() => docs.downloadTemplate('doc')}>
-            {ES.admin.documents.downloadDocTemplate}
+          <Button variant="secondary" size="sm" onClick={() => docs.downloadTemplate('doc')}>
+            <Download className="h-4 w-4" aria-hidden="true" />
+            <span>{ES.admin.documents.downloadDocTemplate}</span>
           </Button>
-          <Button variant="ghost" size="sm" onClick={() => docs.downloadTemplate('manifest')}>
-            {ES.admin.documents.downloadManifestTemplate}
+          <Button variant="secondary" size="sm" onClick={() => docs.downloadTemplate('manifest')}>
+            <Download className="h-4 w-4" aria-hidden="true" />
+            <span>{ES.admin.documents.downloadManifestTemplate}</span>
           </Button>
           <Button variant="primary" size="sm" onClick={() => setUploadOpen(true)}>
-            {ES.admin.documents.uploadSingle}
+            <Upload className="h-4 w-4" aria-hidden="true" />
+            <span>{ES.admin.documents.uploadSingle}</span>
           </Button>
         </div>
       </div>

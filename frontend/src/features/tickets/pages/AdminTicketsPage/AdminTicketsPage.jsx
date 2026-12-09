@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Download, Eye } from 'lucide-react';
 import { ES } from '../../../../shared/i18n/es.js';
 import { Card } from '../../../../shared/components/ui/Card/index.js';
 import { Input } from '../../../../shared/components/ui/Input/index.js';
@@ -77,9 +78,15 @@ export function AdminTicketsPage() {
       key: 'actions',
       header: ES.admin.tickets.colActions,
       render: (r) => (
-        <Button size="sm" variant="secondary" onClick={() => setSelectedId(r.id)}>
-          {ES.admin.tickets.viewDetail}
-        </Button>
+        <button
+          type="button"
+          title={ES.admin.tickets.viewDetail}
+          aria-label={`${ES.admin.tickets.viewDetail} ${r.ticketCode}`}
+          onClick={() => setSelectedId(r.id)}
+          className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-slate-600 hover:bg-slate-100 hover:text-itsi-700 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-itsi-300 transition-colors"
+        >
+          <Eye className="h-4 w-4" aria-hidden="true" />
+        </button>
       ),
     },
   ];
@@ -93,8 +100,9 @@ export function AdminTicketsPage() {
           </h1>
           <p className="text-sm text-slate-600 dark:text-slate-400">{ES.admin.tickets.subtitle}</p>
         </div>
-        <Button variant="secondary" onClick={exportCsv}>
-          {ES.admin.tickets.exportCsv}
+        <Button variant="secondary" size="sm" onClick={exportCsv}>
+          <Download className="h-4 w-4" aria-hidden="true" />
+          <span>{ES.admin.tickets.exportCsv}</span>
         </Button>
       </div>
 
