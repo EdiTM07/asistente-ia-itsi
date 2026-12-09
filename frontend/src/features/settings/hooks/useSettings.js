@@ -32,6 +32,11 @@ export function useSettings() {
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['admin-suggested-questions'] }),
   });
 
+  const updateQuestion = useMutation({
+    mutationFn: ({ id, payload }) => settingsApi.updateSuggestedQuestion(id, payload),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['admin-suggested-questions'] }),
+  });
+
   const deleteQuestion = useMutation({
     mutationFn: (id) => settingsApi.deleteSuggestedQuestion(id),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['admin-suggested-questions'] }),
@@ -66,6 +71,7 @@ export function useSettings() {
     testAi,
     testWebhook,
     createQuestion,
+    updateQuestion,
     deleteQuestion,
     loadSampleData,
     clearSampleData,

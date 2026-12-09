@@ -13,8 +13,8 @@ export function SuggestedQuestions({ questions, disabled = false, onSelect }) {
       </h3>
       <div className="flex flex-wrap gap-2">
         {questions.map((item) => {
-          const text = typeof item === 'string' ? item : item.question;
-          const key = typeof item === 'string' ? item : item.id || item.question;
+          const text = typeof item === 'string' ? item : item.text || item.question;
+          const key = typeof item === 'string' ? item : item.id || text;
           return (
             <button
               key={key}
@@ -38,7 +38,8 @@ SuggestedQuestions.propTypes = {
       PropTypes.string,
       PropTypes.shape({
         id: PropTypes.string,
-        question: PropTypes.string.isRequired,
+        text: PropTypes.string,
+        question: PropTypes.string,
       }),
     ]),
   ).isRequired,

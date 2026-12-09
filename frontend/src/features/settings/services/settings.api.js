@@ -19,6 +19,9 @@ export const settingsApi = {
   createSuggestedQuestion(payload) {
     return httpClient.post('/admin/suggested-questions', payload);
   },
+  updateSuggestedQuestion(id, payload) {
+    return httpClient.patch(`/admin/suggested-questions/${encodeURIComponent(id)}`, payload);
+  },
   deleteSuggestedQuestion(id) {
     return httpClient.delete(`/admin/suggested-questions/${encodeURIComponent(id)}`);
   },

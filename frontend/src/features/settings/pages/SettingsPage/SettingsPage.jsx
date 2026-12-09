@@ -21,6 +21,7 @@ export function SettingsPage() {
     testAi,
     testWebhook,
     createQuestion,
+    updateQuestion,
     deleteQuestion,
     loadSampleData,
     clearSampleData,
@@ -319,8 +320,11 @@ export function SettingsPage() {
         {tab === 'messages' ? (
           <SuggestedQuestionsManager
             questions={suggestedQuestions}
-            isBusy={createQuestion.isPending || deleteQuestion.isPending}
+            isBusy={
+              createQuestion.isPending || updateQuestion.isPending || deleteQuestion.isPending
+            }
             onAdd={(payload) => createQuestion.mutate(payload)}
+            onUpdate={(id, payload) => updateQuestion.mutate({ id, payload })}
             onDelete={(id) => deleteQuestion.mutate(id)}
           />
         ) : null}

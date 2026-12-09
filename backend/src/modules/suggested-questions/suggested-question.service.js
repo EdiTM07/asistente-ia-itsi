@@ -15,9 +15,15 @@ export const DEFAULT_SUGGESTED_QUESTIONS = Object.freeze([
  * }} deps
  */
 export function createSuggestedQuestionService({ suggestedQuestionRepository, auditService }) {
+  let defaultsChecked = false;
+
   return {
     async ensureDefaults() {
+      if (defaultsChecked) {
+        return;
+      }
       await suggestedQuestionRepository.seedDefaultsIfEmpty(DEFAULT_SUGGESTED_QUESTIONS);
+      defaultsChecked = true;
     },
 
     async listAll() {
@@ -31,6 +37,7 @@ export function createSuggestedQuestionService({ suggestedQuestionRepository, au
     },
 
     async create(input, actorId) {
+      defaultsChecked = true;
       const created = await suggestedQuestionRepository.create(input);
       await auditService.record({
         userId: actorId,
@@ -56,6 +63,7 @@ export function createSuggestedQuestionService({ suggestedQuestionRepository, au
     },
 
     async remove(id, actorId) {
+      defaultsChecked = true;
       const deleted = await suggestedQuestionRepository.remove(id);
       if (!deleted) {
         throw new NotFoundError('La pregunta sugerida no existe.');
