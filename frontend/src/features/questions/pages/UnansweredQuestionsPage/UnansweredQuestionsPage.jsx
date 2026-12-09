@@ -8,41 +8,90 @@ import { Badge } from '../../../../shared/components/ui/Badge/index.js';
 import { Toast } from '../../../../shared/components/ui/Toast/index.js';
 import { useUnansweredQuestions } from '../../hooks/useUnansweredQuestions.js';
 
+function formatDateEc(iso) {
+  if (!iso) return '—';
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return '—';
+  return new Intl.DateTimeFormat('es-EC', {
+    dateStyle: 'medium',
+    timeStyle: 'short',
+  }).format(date);
+}
+
 export function UnansweredQuestionsPage() {
   const { questions, markHandled } = useUnansweredQuestions();
-  const [toastMsg, setToastMsg] = useState('');
+  const [busyKey, setBusyKey] = useState('');
+  const [toast, setToast] = useState({ message: '', tone: 'success' });
 
-  const handleMark = async (id) => {
-    await markHandled.mutateAsync(id);
-    setToastMsg(ES.admin.questions.handledToast);
+  const handleMarkGroup = async (row) => {
+    const ids =
+      Array.isArray(row.messageIds) && row.messageIds.length > 0
+        ? row.messageIds
+        : row.latestMessageId
+          ? [row.latestMessageId]
+          : [];
+    if (ids.length === 0) return;
+
+    setBusyKey(row.normalizedQuestion || ids[0]);
+    try {
+      for (const id of ids) {
+        await markHandled.mutateAsync(id);
+      }
+      setToast({ message: ES.admin.questions.handledToast, tone: 'success' });
+    } catch (err) {
+      setToast({ message: err?.message || ES.common.errorGeneric, tone: 'error' });
+    } finally {
+      setBusyKey('');
+    }
   };
 
   const columns = [
-    { key: 'question', header: ES.admin.questions.colQuestion, render: (r) => r.question },
+    {
+      key: 'question',
+      header: ES.admin.questions.colQuestion,
+      render: (r) => (
+        <p className="min-w-[220px] max-w-md text-sm text-slate-900 dark:text-slate-100 break-words">
+          {r.sampleQuestion || r.question || '—'}
+        </p>
+      ),
+    },
+    {
+      key: 'area',
+      header: 'Área sugerida',
+      render: (r) => <Badge variant="neutral">{r.suggestedArea || 'Otro'}</Badge>,
+    },
     {
       key: 'count',
       header: ES.admin.questions.colCount,
-      render: (r) => <Badge variant="warning">{r.count}</Badge>,
+      render: (r) => <Badge variant="warning">{r.count ?? 1}</Badge>,
     },
     {
       key: 'lastSeen',
       header: ES.admin.questions.colLastSeen,
-      render: (r) => (r.lastSeenAt ? new Date(r.lastSeenAt).toLocaleDateString('es-EC') : '—'),
+      render: (r) => (
+        <span className="whitespace-nowrap text-xs text-slate-600 dark:text-slate-300">
+          {formatDateEc(r.lastAskedAt || r.lastSeenAt)}
+        </span>
+      ),
     },
     {
       key: 'action',
       header: ES.admin.questions.colAction,
-      render: (r) => (
-        <Button
-          size="sm"
-          variant="secondary"
-          disabled={markHandled.isPending}
-          onClick={() => handleMark(r.latestMessageId)}
-        >
-          <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
-          <span>{ES.admin.questions.markHandled}</span>
-        </Button>
-      ),
+      render: (r) => {
+        const key = r.normalizedQuestion || r.messageIds?.[0] || '';
+        const isRowBusy = busyKey === key;
+        return (
+          <Button
+            size="sm"
+            variant="secondary"
+            disabled={Boolean(busyKey)}
+            onClick={() => handleMarkGroup(r)}
+          >
+            <CheckCircle2 className="h-4 w-4 text-emerald-600" aria-hidden="true" />
+            <span>{isRowBusy ? 'Guardando...' : ES.admin.questions.markHandled}</span>
+          </Button>
+        );
+      },
     },
   ];
 
@@ -59,12 +108,16 @@ export function UnansweredQuestionsPage() {
         <Table
           columns={columns}
           rows={questions}
-          getRowKey={(r) => r.latestMessageId || r.question}
+          getRowKey={(r) => r.normalizedQuestion || r.messageIds?.[0] || r.sampleQuestion}
           emptyMessage={ES.admin.questions.empty}
         />
       </Card>
 
-      <Toast message={toastMsg} tone="success" onClose={() => setToastMsg('')} />
+      <Toast
+        message={toast.message}
+        tone={toast.tone}
+        onClose={() => setToast({ message: '', tone: 'success' })}
+      />
     </div>
   );
 }
