@@ -2,7 +2,7 @@ import { useCallback, useState } from 'react';
 import { CHAT_CONSTANTS } from '../chat.constants.js';
 
 /**
- * Generates a RFC-4122 v4 UUID using Web Crypto when available, with a safe fallback.
+ * Generates an RFC-4122 v4 UUID using Web Crypto when available, with a safe fallback.
  * @returns {string}
  */
 function generateUuid() {
@@ -16,37 +16,26 @@ function generateUuid() {
   });
 }
 
-function readStoredSessionId() {
-  try {
-    const stored = window.localStorage.getItem(CHAT_CONSTANTS.SESSION_STORAGE_KEY);
-    if (stored && /^[0-9a-f-]{36}$/i.test(stored)) {
-      return stored;
-    }
-  } catch {
-    // Fallback to in-memory UUID when storage is blocked (e.g. strict iframe)
-  }
+function createFreshSessionId() {
   const fresh = generateUuid();
   try {
     window.localStorage.setItem(CHAT_CONSTANTS.SESSION_STORAGE_KEY, fresh);
   } catch {
-    // Keep in-memory only
+    // Keep in-memory only when storage is blocked (e.g. strict iframe)
   }
   return fresh;
 }
 
 /**
- * Manages the anonymous chat `sessionId` (localStorage with safe in-memory fallback).
+ * Manages a per-window anonymous chat `sessionId`.
+ * Each page reload or explicit "Nueva conversación" starts a clean conversation
+ * so tickets only attach the history of the active chat window.
  */
 export function useChatSession() {
-  const [sessionId, setSessionId] = useState(() => readStoredSessionId());
+  const [sessionId, setSessionId] = useState(() => createFreshSessionId());
 
   const resetSession = useCallback(() => {
-    const fresh = generateUuid();
-    try {
-      window.localStorage.setItem(CHAT_CONSTANTS.SESSION_STORAGE_KEY, fresh);
-    } catch {
-      // Keep in-memory only
-    }
+    const fresh = createFreshSessionId();
     setSessionId(fresh);
     return fresh;
   }, []);
