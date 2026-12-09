@@ -28,6 +28,7 @@ export function DocumentsPage() {
   const [search, setSearch] = useState('');
   const [status, setStatus] = useState('');
   const [uploadOpen, setUploadOpen] = useState(false);
+  const [uploadError, setUploadError] = useState('');
   const [chunksDocId, setChunksDocId] = useState(null);
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [toastMsg, setToastMsg] = useState('');
@@ -36,9 +37,28 @@ export function DocumentsPage() {
   const bulk = useBulkUpload();
 
   const handleUploadSingle = async (formData) => {
-    await docs.uploadSingle.mutateAsync(formData);
-    setUploadOpen(false);
-    setToastMsg(ES.admin.documents.uploadedToast);
+    setUploadError('');
+    try {
+      const res = await docs.uploadSingle.mutateAsync(formData);
+      if (res?.requiresOcr) {
+        setUploadError(
+          res.message ||
+            'El PDF parece escaneado (sin texto seleccionable) y requiere OCR antes de cargarse.',
+        );
+        return;
+      }
+      setUploadOpen(false);
+      setToastMsg(
+        res?.status === 'omitido'
+          ? 'El documento ya existía sin cambios y fue omitido.'
+          : ES.admin.documents.uploadedToast,
+      );
+    } catch (err) {
+      const details = Array.isArray(err?.details)
+        ? err.details.map((d) => `${d.field}: ${d.issue}`).join(' · ')
+        : '';
+      setUploadError([err?.message || ES.common.errorGeneric, details].filter(Boolean).join(' — '));
+    }
   };
 
   const handleToggleStatus = async (doc) => {
@@ -206,8 +226,12 @@ export function DocumentsPage() {
 
       <DocumentUploadModal
         isOpen={uploadOpen}
-        onClose={() => setUploadOpen(false)}
+        onClose={() => {
+          setUploadOpen(false);
+          setUploadError('');
+        }}
         isSubmitting={docs.uploadSingle.isPending}
+        errorMessage={uploadError}
         onSubmit={handleUploadSingle}
       />
 

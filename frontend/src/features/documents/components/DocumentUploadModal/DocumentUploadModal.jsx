@@ -17,17 +17,63 @@ const DOC_TYPES = [
   { value: 'faq', label: 'Preguntas frecuentes (FAQ)' },
 ];
 
-export function DocumentUploadModal({ isOpen, onClose, isSubmitting = false, onSubmit }) {
+function deriveMetadataFromFileName(fileName) {
+  const base = String(fileName || '')
+    .replace(/\.[^.]+$/, '')
+    .trim();
+  const title = base.slice(0, 200);
+  const slug = base
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toUpperCase()
+    .replace(/[^A-Z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 32);
+  return {
+    title,
+    docCode: slug ? `DOC-${slug}` : 'DOC-001',
+  };
+}
+
+export function DocumentUploadModal({
+  isOpen,
+  onClose,
+  isSubmitting = false,
+  errorMessage = '',
+  onSubmit,
+}) {
   const [file, setFile] = useState(null);
   const [docCode, setDocCode] = useState('');
   const [title, setTitle] = useState('');
   const [docType, setDocType] = useState('instructivo');
   const [version, setVersion] = useState('1.0');
   const [validFrom, setValidFrom] = useState('');
+  const [localError, setLocalError] = useState('');
+
+  const handleFileSelected = (selected) => {
+    const picked = selected[0] || null;
+    setFile(picked);
+    setLocalError('');
+    if (picked) {
+      const suggested = deriveMetadataFromFileName(picked.name);
+      if (!title.trim()) setTitle(suggested.title);
+      if (!docCode.trim()) setDocCode(suggested.docCode);
+    }
+  };
 
   const handleSubmit = (e) => {
     e.preventDefault();
     if (!file) return;
+
+    const isMarkdown = /\.md$/i.test(file.name);
+    if (!isMarkdown && (docCode.trim().length < 2 || title.trim().length < 3)) {
+      setLocalError(
+        'Para archivos PDF, DOCX, TXT o CSV debes indicar un código (mín. 2 caracteres) y un título (mín. 3 caracteres).',
+      );
+      return;
+    }
+
+    setLocalError('');
     const fd = new FormData();
     fd.append('file', file);
     if (docCode.trim()) fd.append('docCode', docCode.trim());
@@ -38,21 +84,24 @@ export function DocumentUploadModal({ isOpen, onClose, isSubmitting = false, onS
     onSubmit(fd);
   };
 
+  const displayError = localError || errorMessage;
+
   return (
     <Modal isOpen={isOpen} onClose={onClose} title={ES.admin.documents.modalUploadTitle}>
       <form onSubmit={handleSubmit} className="space-y-3.5">
         <FileDropzone
           multiple={false}
           prompt={file ? file.name : ES.admin.documents.fieldFile}
-          onFilesSelected={(selected) => setFile(selected[0] || null)}
+          onFilesSelected={handleFileSelected}
         />
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <Input
-            label={ES.admin.documents.fieldCode}
-            placeholder="SEC-001"
+            label="Código del documento"
+            placeholder="DOC-ITSI-001"
             value={docCode}
             onChange={(e) => setDocCode(e.target.value)}
+            required={!file || !/\.md$/i.test(file.name)}
           />
           <Select
             label={ES.admin.documents.fieldType}
@@ -63,9 +112,11 @@ export function DocumentUploadModal({ isOpen, onClose, isSubmitting = false, onS
         </div>
 
         <Input
-          label={ES.admin.documents.fieldTitle}
+          label="Título del documento"
+          placeholder="Ej. Reglamento de Matrícula ITSI"
           value={title}
           onChange={(e) => setTitle(e.target.value)}
+          required={!file || !/\.md$/i.test(file.name)}
         />
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -73,6 +124,7 @@ export function DocumentUploadModal({ isOpen, onClose, isSubmitting = false, onS
             label={ES.admin.documents.fieldVersion}
             value={version}
             onChange={(e) => setVersion(e.target.value)}
+            required
           />
           <Input
             label={ES.admin.documents.fieldValidFrom}
@@ -82,12 +134,21 @@ export function DocumentUploadModal({ isOpen, onClose, isSubmitting = false, onS
           />
         </div>
 
+        {displayError ? (
+          <p
+            role="alert"
+            className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-700 dark:border-rose-900 dark:bg-rose-950/50 dark:text-rose-300"
+          >
+            {displayError}
+          </p>
+        ) : null}
+
         <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2 pt-2">
           <Button type="button" variant="secondary" onClick={onClose} disabled={isSubmitting}>
             {ES.common.cancel}
           </Button>
           <Button type="submit" variant="primary" disabled={!file || isSubmitting}>
-            {ES.admin.documents.uploadSingle}
+            {isSubmitting ? 'Subiendo e indexando...' : ES.admin.documents.uploadSingle}
           </Button>
         </div>
       </form>
@@ -99,5 +160,6 @@ DocumentUploadModal.propTypes = {
   isOpen: PropTypes.bool.isRequired,
   onClose: PropTypes.func.isRequired,
   isSubmitting: PropTypes.bool,
+  errorMessage: PropTypes.string,
   onSubmit: PropTypes.func.isRequired,
 };
