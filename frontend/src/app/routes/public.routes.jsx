@@ -7,10 +7,12 @@ import { TicketStatusPage } from '../../features/tickets/pages/TicketStatusPage/
 import { EmbedDemoPage } from '../../features/embed/pages/EmbedDemoPage/index.js';
 
 export const publicRoutes = (
-  <Route element={<PublicLayout />}>
+  <>
     <Route path={ROUTES.HOME} element={<ChatPage />} />
-    <Route path={ROUTES.TICKET_STATUS} element={<TicketStatusPage />} />
-    <Route path={ROUTES.UI_CATALOG} element={<UiCatalog />} />
-    <Route path={ROUTES.EMBED_DEMO} element={<EmbedDemoPage />} />
-  </Route>
+    <Route element={<PublicLayout />}>
+      <Route path={ROUTES.TICKET_STATUS} element={<TicketStatusPage />} />
+      <Route path={ROUTES.UI_CATALOG} element={<UiCatalog />} />
+      <Route path={ROUTES.EMBED_DEMO} element={<EmbedDemoPage />} />
+    </Route>
+  </>
 );

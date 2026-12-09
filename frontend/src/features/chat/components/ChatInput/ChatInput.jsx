@@ -44,10 +44,7 @@ export function ChatInput({
   }
 
   return (
-    <form
-      onSubmit={handleFormSubmit}
-      className="border-t border-slate-200 bg-white p-3 sm:p-4 dark:border-slate-800 dark:bg-slate-900"
-    >
+    <form onSubmit={handleFormSubmit} className="w-full">
       {isListening ? (
         <p role="status" className="mb-2 text-xs font-medium text-itsi-700 dark:text-itsi-400">
           {ES.chat.voiceListening}
