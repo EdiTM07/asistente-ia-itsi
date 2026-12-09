@@ -8,6 +8,7 @@ import { Button } from '../../../../shared/components/ui/Button/index.js';
 import { Toast } from '../../../../shared/components/ui/Toast/index.js';
 import { useSettings } from '../../hooks/useSettings.js';
 import { SuggestedQuestionsManager } from '../../components/SuggestedQuestionsManager/index.js';
+import { EmbedSnippetPanel } from '../../components/EmbedSnippetPanel/index.js';
 
 export function SettingsPage() {
   const {
@@ -84,6 +85,7 @@ export function SettingsPage() {
           { id: 'rag', label: ES.admin.settings.tabRag },
           { id: 'messages', label: ES.admin.settings.tabMessages },
           { id: 'webhook', label: ES.admin.settings.tabWebhook },
+          { id: 'embed', label: ES.admin.settings.tabEmbed },
         ]}
       />
 
@@ -219,11 +221,15 @@ export function SettingsPage() {
             </div>
           ) : null}
 
-          <div className="pt-2">
-            <Button type="submit" variant="primary" disabled={updateSettings.isPending || !form}>
-              {ES.admin.settings.saveSettings}
-            </Button>
-          </div>
+          {tab === 'embed' ? <EmbedSnippetPanel /> : null}
+
+          {tab !== 'embed' ? (
+            <div className="pt-2">
+              <Button type="submit" variant="primary" disabled={updateSettings.isPending || !form}>
+                {ES.admin.settings.saveSettings}
+              </Button>
+            </div>
+          ) : null}
         </form>
 
         {tab === 'messages' ? (

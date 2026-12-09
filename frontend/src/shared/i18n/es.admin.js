@@ -164,6 +164,15 @@ export const ES_ADMIN = Object.freeze({
     tabRag: 'Parámetros e IA',
     tabMessages: 'Mensajes y preguntas',
     tabWebhook: 'Webhook y pruebas',
+    tabEmbed: 'Incrustar en otro sitio',
+    embedTitle: 'Incrustar burbuja en el sitio oficial del ITSI',
+    embedSubtitle:
+      'Pega esta línea antes del cierre de </body> en el sitio oficial. Recuerda autorizar el dominio en ALLOWED_EMBED_ORIGINS.',
+    embedCopyButton: 'Copiar código',
+    embedCopied: 'Código copiado',
+    embedPreviewLink: 'Abrir vista previa (/embed-demo)',
+    embedOptionsNote:
+      'Atributos opcionales: data-position="left|right", data-color="#1d4ed8", data-open="true".',
     similarityThreshold: 'Umbral mínimo de similitud (0.1 - 0.95)',
     similarityHigh: 'Umbral de confianza alta (0.1 - 0.99)',
     topK: 'Fragmentos a recuperar (top_k)',

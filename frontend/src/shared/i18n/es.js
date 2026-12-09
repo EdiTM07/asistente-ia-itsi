@@ -118,6 +118,18 @@ export const ES = Object.freeze({
     emptyConversationHint: 'Selecciona una pregunta sugerida o escribe tu duda abajo.',
     youLabel: 'Tú',
     assistantLabel: 'Asistente ITSI',
+    closeWidget: 'Cerrar asistente',
+  },
+  embedDemo: {
+    badge: 'Sitio institucional simulado',
+    title: 'Portal Web Institucional ITSI (Vista previa del widget)',
+    subtitle:
+      'Esta página simula un sitio externo que incrusta la burbuja flotante del asistente mediante una sola etiqueta <script>.',
+    hint: 'Haz clic en la burbuja flotante en la esquina inferior derecha para abrir el asistente. En pantallas menores a 480 px el chat ocupa toda la pantalla.',
+    cardOneTitle: 'Trámites académicos',
+    cardOneBody: 'Matrículas ordinarias, extraordinarias, certificados y homologaciones.',
+    cardTwoTitle: 'Información financiera',
+    cardTwoBody: 'Aranceles vigentes, becas socioeconómicas y derechos de grado.',
   },
   tickets: {
     modalTitle: 'Generar ticket de atención',

@@ -16,12 +16,26 @@ export function createApp(container) {
   const { env, logger, modules } = container;
   const app = express();
 
+  const allowedOrigins = new Set([
+    ...(env.corsAllowedOrigins || []),
+    ...(env.allowedEmbedOrigins || []),
+  ]);
+
   app.disable('x-powered-by');
-  app.use(helmet());
+  app.use(
+    helmet({
+      contentSecurityPolicy: {
+        directives: {
+          defaultSrc: ["'none'"],
+          frameAncestors: ["'none'"],
+        },
+      },
+    }),
+  );
   app.use(
     cors({
       origin(origin, callback) {
-        if (!origin || env.corsAllowedOrigins.includes(origin)) {
+        if (!origin || allowedOrigins.has(origin)) {
           return callback(null, true);
         }
         return callback(null, false);
