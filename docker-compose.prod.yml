@@ -3,8 +3,11 @@ services:
     build:
       target: prod
     restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
     environment:
       NODE_ENV: production
+      COOKIE_SECURE: ${COOKIE_SECURE:-true}
 
   frontend:
     build:
@@ -12,6 +15,8 @@ services:
       args:
         VITE_API_BASE_URL: ${VITE_API_BASE_URL:-/api/v1}
     restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
     ports:
       - '8080:8080'
     healthcheck:
@@ -23,3 +28,5 @@ services:
 
   n8n:
     restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true

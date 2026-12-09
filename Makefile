@@ -49,7 +49,7 @@ eval:
 	npm run eval
 
 backup:
-	@echo "Disponible a partir de la Fase 18 (respaldos)."
+	bash scripts/backup-db.sh
 
 # Quality (Phase 0+)
 lint:
