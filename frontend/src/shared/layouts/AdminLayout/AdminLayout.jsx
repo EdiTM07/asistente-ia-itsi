@@ -125,7 +125,7 @@ export function AdminLayout({ user = null, onLogout = () => {}, children = null 
   return (
     <div className="min-h-screen flex bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100">
       <aside
-        className={`hidden lg:flex lg:flex-col lg:shrink-0 border-r border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 transition-all duration-200 ${
+        className={`hidden lg:flex lg:flex-col lg:shrink-0 lg:sticky lg:top-0 lg:h-dvh border-r border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 transition-all duration-200 ${
           sidebarOpen ? 'lg:w-64' : 'lg:w-16'
         }`}
       >
@@ -145,7 +145,7 @@ export function AdminLayout({ user = null, onLogout = () => {}, children = null 
             <span className="font-semibold text-sm truncate">{ES.app.adminLink}</span>
           ) : null}
         </div>
-        <div className="flex-1 overflow-y-auto">{renderNav(!sidebarOpen)}</div>
+        <div className="flex-1 min-h-0 overflow-y-auto">{renderNav(!sidebarOpen)}</div>
         {renderFooter(!sidebarOpen)}
       </aside>
 
