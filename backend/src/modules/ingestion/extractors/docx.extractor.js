@@ -1,16 +1,6 @@
 import mammoth from 'mammoth';
 import { normalizeDocumentText } from '../../../shared/text/normalize-text.js';
 
-const VALID_DOC_TYPES = new Set([
-  'reglamento',
-  'instructivo',
-  'formato',
-  'calendario',
-  'arancel',
-  'circular',
-  'faq',
-]);
-
 function stripHtmlTags(html) {
   return String(html || '')
     .replace(/<[^>]+>/g, ' ')
@@ -59,21 +49,18 @@ function parseTemplateMetadataTable(html) {
       meta.title = val;
       recognized += 1;
     } else if (key === 'tipo' || key === 'doc type' || key === 'tipo de documento') {
-      const lower = val.toLowerCase();
-      if (VALID_DOC_TYPES.has(lower)) {
-        meta.docType = lower;
-        recognized += 1;
-      }
+      meta.docType = val;
+      recognized += 1;
     } else if (key === 'codigo' || key === 'doc code' || key === 'doc id') {
       meta.docCode = val;
       recognized += 1;
     } else if (key === 'vigencia desde' || key === 'vigente desde') {
-      if (/^\d{4}-\d{2}-\d{2}$/.test(val)) {
+      if (/^\d{4}-\d{2}-\d{2}$/.test(val) || /^\d{2}[/-]\d{2}[/-]\d{4}$/.test(val)) {
         meta.validFrom = val;
         recognized += 1;
       }
     } else if (key === 'vigencia hasta' || key === 'vigente hasta') {
-      if (/^\d{4}-\d{2}-\d{2}$/.test(val)) {
+      if (/^\d{4}-\d{2}-\d{2}$/.test(val) || /^\d{2}[/-]\d{2}[/-]\d{4}$/.test(val)) {
         meta.validTo = val;
         recognized += 1;
       }
@@ -118,8 +105,12 @@ export async function extractDocx(buffer) {
   if (metadata.fromTemplate) {
     text = htmlToStructuredMarkdown(bodyHtml);
   } else {
-    const mdRes = await mammoth.convertToMarkdown({ buffer });
-    text = normalizeDocumentText(mdRes.value || htmlToStructuredMarkdown(rawHtml));
+    try {
+      const mdRes = await mammoth.convertToMarkdown({ buffer });
+      text = normalizeDocumentText(mdRes.value || htmlToStructuredMarkdown(rawHtml));
+    } catch {
+      text = htmlToStructuredMarkdown(rawHtml);
+    }
   }
 
   return {

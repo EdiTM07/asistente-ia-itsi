@@ -136,9 +136,13 @@ export function createBulkService({
         }
       } catch (err) {
         logger.warn({ batchId, itemId: item.id, err }, 'Bulk ingestion item failed');
+        const detailSuffix =
+          Array.isArray(err.details) && err.details.length > 0
+            ? ` (${err.details.map((d) => `${d.field}: ${d.issue}`).join('; ')})`
+            : '';
         await bulkRepository.updateItem(item.id, {
           status: 'error',
-          message: err.message || 'Error al procesar el archivo.',
+          message: `${err.message || 'Error al procesar el archivo.'}${detailSuffix}`,
         });
       }
     }
@@ -205,17 +209,19 @@ export function createBulkService({
             reasons.push('El PDF parece escaneado (sin texto seleccionable) y requiere OCR.');
           } else {
             resolvedMeta = prepared.metadata;
-            const existingHash = await bulkRepository.findExistingDocumentHash(
-              prepared.metadata.docCode,
-              prepared.metadata.version,
-            );
-            if (existingHash) {
-              if (existingHash === fileHash) {
-                status = 'advertencia';
-                reasons.push('Se omitirá: ya existe la misma versión con idéntico contenido.');
-              } else {
-                status = 'error';
-                reasons.push('Conflicto: ya existe esa versión con contenido diferente.');
+            if (prepared.metadata.docCode && prepared.metadata.version) {
+              const existingHash = await bulkRepository.findExistingDocumentHash(
+                prepared.metadata.docCode,
+                prepared.metadata.version,
+              );
+              if (existingHash) {
+                if (existingHash === fileHash) {
+                  status = 'advertencia';
+                  reasons.push('Se omitirá: ya existe la misma versión con idéntico contenido.');
+                } else {
+                  status = 'error';
+                  reasons.push('Conflicto: ya existe esa versión con contenido diferente.');
+                }
               }
             }
           }
@@ -236,6 +242,7 @@ export function createBulkService({
           fileName: file.originalname,
           sizeBytes: file.size,
           fileHash,
+          valid: status !== 'error',
           status,
           reasons,
           metadata: resolvedMeta,

@@ -15,6 +15,10 @@ import { buildOfficialDocxTemplate } from '../../src/modules/ingestion/docx-temp
 import { extractDocx } from '../../src/modules/ingestion/extractors/docx.extractor.js';
 import { extractDocumentContent } from '../../src/modules/ingestion/extractors/index.js';
 import { chunkDocument } from '../../src/modules/ingestion/chunker.js';
+import {
+  createIngestionService,
+  normalizeDocType,
+} from '../../src/modules/ingestion/ingestion.service.js';
 
 describe('Smart ingestion (auto-metadata, version detection, Word template, headingless PDF chunking)', () => {
   it('discards junk PDF/Word titles and detects dates, resolution numbers, and doc types', async () => {
@@ -158,5 +162,44 @@ describe('Smart ingestion (auto-metadata, version detection, Word template, head
       rawPageCount: 1,
     });
     expect(quality.level).toBe('buena');
+  });
+
+  it('normalizes custom/accented docType and flexible dates in .md templates without failing', async () => {
+    expect(normalizeDocType('Información', 'Canales de atención', '')).toBe('instructivo');
+    expect(normalizeDocType('Oferta Académica', 'Carreras del ITSI', '')).toBe('instructivo');
+    expect(normalizeDocType('Reglamento', 'Normativa', '')).toBe('reglamento');
+
+    const svc = createIngestionService({
+      embeddingProvider: { modelName: 'test-embed', embed: vi.fn().mockResolvedValue([]) },
+    });
+
+    const mdContent = `---
+doc_id: ITSI-CANALES-01
+titulo: Canales de atención institucional
+tipo: Información
+version: 2026-01
+fecha_emision: 15/01/2026
+vigencia_desde: 01/02/2026
+vigencia_hasta: ___
+estado: Vigente
+---
+
+# Canales de atención
+
+Atención presencial en secretaría de lunes a viernes de 08h00 a 17h00.
+`;
+
+    const prepared = await svc.prepareDocument({
+      fileName: 'Canales de atencion.md',
+      buffer: Buffer.from(mdContent, 'utf8'),
+      skipEmbeddings: true,
+    });
+
+    expect(prepared.metadata.docType).toBe('instructivo');
+    expect(prepared.metadata.status).toBe('vigente');
+    expect(prepared.metadata.issuedOn).toBe('2026-01-15');
+    expect(prepared.metadata.validFrom).toBe('2026-02-01');
+    expect(prepared.metadata.validTo).toBeUndefined();
+    expect(prepared.chunks.length).toBeGreaterThanOrEqual(1);
   });
 });

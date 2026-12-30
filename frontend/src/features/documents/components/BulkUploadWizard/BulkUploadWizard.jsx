@@ -6,11 +6,33 @@ import { FileDropzone } from '../../../../shared/components/ui/FileDropzone/inde
 import { ProgressBar } from '../../../../shared/components/ui/ProgressBar/index.js';
 
 const ITEM_VARIANT = {
+  listo: 'success',
   completado: 'success',
   omitido: 'neutral',
-  procesando: 'info',
+  en_cola: 'warning',
   pendiente: 'warning',
+  leyendo: 'info',
+  dividiendo: 'info',
+  embeddings: 'info',
+  guardando: 'info',
+  procesando: 'info',
+  error: 'error',
   fallido: 'error',
+};
+
+const ITEM_LABEL = {
+  listo: 'Listo',
+  completado: 'Completado',
+  omitido: 'Omitido',
+  en_cola: 'En cola',
+  pendiente: 'Pendiente',
+  leyendo: 'Leyendo...',
+  dividiendo: 'Dividiendo...',
+  embeddings: 'Indexando IA...',
+  guardando: 'Guardando...',
+  procesando: 'Procesando...',
+  error: 'Error',
+  fallido: 'Fallido',
 };
 
 export function BulkUploadWizard({
@@ -31,11 +53,14 @@ export function BulkUploadWizard({
   onReset,
 }) {
   const batch = batchStatus?.batch || null;
+  const summary = batch?.summary || null;
   const items = batchStatus?.items || [];
-  const total = batch?.totalFiles || items.length || 1;
-  const doneCount =
-    (batch?.processedFiles || 0) + (batch?.skippedFiles || 0) + (batch?.failedFiles || 0);
-  const progressPct = Math.round((doneCount / total) * 100);
+  const totalCount = batch?.total ?? batch?.totalFiles ?? items.length;
+  const okCount = summary?.ready ?? batch?.processedFiles ?? 0;
+  const skippedCount = summary?.omitted ?? batch?.skippedFiles ?? 0;
+  const failedCount = summary?.error ?? batch?.failedFiles ?? 0;
+  const doneCount = okCount + skippedCount + failedCount;
+  const progressPct = totalCount > 0 ? Math.round((doneCount / totalCount) * 100) : 0;
 
   return (
     <div className="space-y-5">
@@ -135,11 +160,30 @@ export function BulkUploadWizard({
                         />
                       </td>
                       <td className="px-3 py-2">
-                        <Badge variant={item.valid ? 'success' : 'error'}>
-                          {item.valid
+                        {(() => {
+                          const isOk = item.status === 'ok' || (!item.status && item.valid);
+                          const isWarn = item.status === 'advertencia';
+                          const variant = isOk ? 'success' : isWarn ? 'warning' : 'error';
+                          const badgeText = isOk
                             ? ES.admin.bulk.validOk
-                            : item.error || ES.admin.bulk.validError}
-                        </Badge>
+                            : isWarn
+                              ? 'Advertencia'
+                              : ES.admin.bulk.validError;
+                          const reasonText =
+                            Array.isArray(item.reasons) && item.reasons.length > 0
+                              ? item.reasons.join(' · ')
+                              : item.error || '';
+                          return (
+                            <div className="space-y-1">
+                              <Badge variant={variant}>{badgeText}</Badge>
+                              {reasonText ? (
+                                <p className="text-[11px] text-rose-600 dark:text-rose-400">
+                                  {reasonText}
+                                </p>
+                              ) : null}
+                            </div>
+                          );
+                        })()}
                       </td>
                     </tr>
                   ))}
@@ -160,37 +204,51 @@ export function BulkUploadWizard({
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-center text-xs">
             <div className="rounded-lg border border-slate-200 p-2.5 dark:border-slate-800">
               <p className="text-slate-500">{ES.admin.bulk.summaryTotal}</p>
-              <p className="text-lg font-bold">{batch?.totalFiles ?? 0}</p>
+              <p className="text-lg font-bold">{totalCount}</p>
             </div>
             <div className="rounded-lg border border-emerald-200 p-2.5 dark:border-emerald-900">
               <p className="text-emerald-700 dark:text-emerald-300">{ES.admin.bulk.summaryOk}</p>
-              <p className="text-lg font-bold">{batch?.processedFiles ?? 0}</p>
+              <p className="text-lg font-bold">{okCount}</p>
             </div>
             <div className="rounded-lg border border-slate-200 p-2.5 dark:border-slate-800">
               <p className="text-slate-500">{ES.admin.bulk.summarySkipped}</p>
-              <p className="text-lg font-bold">{batch?.skippedFiles ?? 0}</p>
+              <p className="text-lg font-bold">{skippedCount}</p>
             </div>
             <div className="rounded-lg border border-rose-200 p-2.5 dark:border-rose-900">
               <p className="text-rose-700 dark:text-rose-300">{ES.admin.bulk.summaryFailed}</p>
-              <p className="text-lg font-bold">{batch?.failedFiles ?? 0}</p>
+              <p className="text-lg font-bold">{failedCount}</p>
             </div>
           </div>
 
           <div className="space-y-1.5 max-h-64 overflow-y-auto">
-            {items.map((it) => (
-              <div
-                key={it.id || it.fileName}
-                className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-200 px-3 py-2 text-xs dark:border-slate-800"
-              >
-                <span className="font-medium truncate">{it.fileName}</span>
-                <div className="flex items-center gap-2">
-                  {it.errorMessage ? (
-                    <span className="text-rose-600 dark:text-rose-400">{it.errorMessage}</span>
-                  ) : null}
-                  <Badge variant={ITEM_VARIANT[it.status] || 'neutral'}>{it.status}</Badge>
+            {items.map((it) => {
+              const detailText = it.message || it.errorMessage || '';
+              const isErr = it.status === 'error' || it.status === 'fallido';
+              return (
+                <div
+                  key={it.id || it.fileName}
+                  className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-200 px-3 py-2 text-xs dark:border-slate-800"
+                >
+                  <div className="min-w-0 flex-1">
+                    <p className="font-medium truncate">{it.fileName}</p>
+                    {detailText ? (
+                      <p
+                        className={`text-[11px] ${
+                          isErr
+                            ? 'text-rose-600 dark:text-rose-400'
+                            : 'text-slate-500 dark:text-slate-400'
+                        }`}
+                      >
+                        {detailText}
+                      </p>
+                    ) : null}
+                  </div>
+                  <Badge variant={ITEM_VARIANT[it.status] || 'neutral'}>
+                    {ITEM_LABEL[it.status] || it.status}
+                  </Badge>
                 </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
 
           {step === 3 ? (
@@ -198,7 +256,7 @@ export function BulkUploadWizard({
               <Button variant="primary" onClick={onDownloadReport}>
                 {ES.admin.bulk.downloadReport}
               </Button>
-              {(batch?.failedFiles || 0) > 0 ? (
+              {failedCount > 0 ? (
                 <Button variant="secondary" disabled={isBusy} onClick={onRetryFailed}>
                   {ES.admin.bulk.retryFailed}
                 </Button>

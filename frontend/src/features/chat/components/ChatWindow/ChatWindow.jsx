@@ -1,7 +1,7 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import PropTypes from 'prop-types';
-import { CheckCircle2, Moon, Plus, Shield, Sun, Ticket } from 'lucide-react';
+import { CheckCircle2, Moon, Plus, Sun, Ticket } from 'lucide-react';
 import { ES } from '../../../../shared/i18n/es.js';
 import { ROUTES } from '../../../../config/constants.js';
 import { useTheme } from '../../../../shared/hooks/useTheme.js';
@@ -36,6 +36,7 @@ export function ChatWindow({
   compact = false,
 }) {
   const { isDark, toggleTheme } = useTheme();
+  const scrollContainerRef = useRef(null);
   const [selectedSource, setSelectedSource] = useState(null);
   const [ticketNoticeOpen, setTicketNoticeOpen] = useState(false);
 
@@ -50,16 +51,20 @@ export function ChatWindow({
   return (
     <section
       aria-label={ES.chat.title}
-      className={`flex flex-col bg-slate-50/70 dark:bg-slate-950 text-slate-900 dark:text-slate-100 ${
-        compact ? 'h-full' : 'h-screen w-full overflow-hidden'
+      className={`flex flex-col bg-slate-50/70 dark:bg-slate-950 text-slate-900 dark:text-slate-100 overflow-hidden ${
+        compact ? 'h-full w-full' : 'fixed inset-0 h-dvh w-full'
       }`}
     >
       {!compact ? (
         <header className="shrink-0 border-b border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
           <div className="mx-auto w-full max-w-4xl px-3 sm:px-6 h-14 flex items-center justify-between gap-2">
             <div className="flex items-center gap-2.5 min-w-0">
-              <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-itsi-900 text-white dark:bg-itsi-500 dark:text-slate-950">
-                <Shield className="h-4 w-4" aria-hidden="true" />
+              <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl p-1 bg-transparent dark:bg-white transition-colors">
+                <img
+                  src="/isotipo-itsia.png"
+                  alt="Logo ITSI"
+                  className="h-full w-full object-contain"
+                />
               </span>
               <div className="flex flex-wrap items-center gap-x-2.5 gap-y-0.5 min-w-0">
                 <h1 className="text-sm sm:text-base font-bold text-slate-900 dark:text-slate-100 truncate">
@@ -100,7 +105,7 @@ export function ChatWindow({
         </header>
       ) : null}
 
-      <div className="flex-1 overflow-y-auto">
+      <div ref={scrollContainerRef} className="flex-1 min-h-0 overflow-y-auto">
         <div
           className={`mx-auto w-full space-y-4 ${
             compact ? 'p-3' : 'max-w-3xl px-3 sm:px-6 py-5 sm:py-6'
@@ -123,6 +128,7 @@ export function ChatWindow({
               isSending={isSending}
               speechSupported={speechSupported}
               speakingId={speakingId}
+              scrollContainerRef={scrollContainerRef}
               onSelectSource={setSelectedSource}
               onRate={onRate}
               onSpeak={onSpeak}

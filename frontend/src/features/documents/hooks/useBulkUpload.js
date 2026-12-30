@@ -2,7 +2,12 @@ import { useCallback, useEffect, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { documentsApi } from '../services/documents.api.js';
 
-const FINISHED_STATUSES = new Set(['completado', 'completado_con_errores', 'fallido']);
+const FINISHED_STATUSES = new Set([
+  'completado',
+  'con_errores',
+  'completado_con_errores',
+  'fallido',
+]);
 
 export function useBulkUpload() {
   const queryClient = useQueryClient();

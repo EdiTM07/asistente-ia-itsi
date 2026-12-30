@@ -48,10 +48,14 @@ describe('BulkUploadWizard', () => {
         previewItems={[]}
         onUpdatePreviewItem={vi.fn()}
         batchStatus={{
-          batch: { totalFiles: 2, processedFiles: 1, skippedFiles: 0, failedFiles: 1 },
+          batch: {
+            total: 2,
+            status: 'con_errores',
+            summary: { ready: 1, omitted: 0, error: 1, pending: 0 },
+          },
           items: [
-            { id: '1', fileName: 'ok.md', status: 'completado' },
-            { id: '2', fileName: 'bad.pdf', status: 'fallido', errorMessage: 'PDF escaneado' },
+            { id: '1', fileName: 'ok.md', status: 'listo', message: 'Procesado correctamente.' },
+            { id: '2', fileName: 'bad.pdf', status: 'error', message: 'PDF escaneado' },
           ],
         }}
         onPreview={vi.fn()}

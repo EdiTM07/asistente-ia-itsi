@@ -14,6 +14,84 @@ import { findLikelyVersionMatch, nextDocumentVersion } from './version-detector.
 import { buildOfficialDocxTemplate } from './docx-template.js';
 
 const DATE_REGEX = /^\d{4}-\d{2}-\d{2}$/;
+const DMY_DATE_REGEX = /^(\d{2})[/-](\d{2})[/-](\d{4})$/;
+
+const VALID_DOC_TYPES = new Set([
+  'reglamento',
+  'instructivo',
+  'formato',
+  'calendario',
+  'arancel',
+  'circular',
+  'faq',
+]);
+
+const VALID_STATUSES = new Set(['vigente', 'derogado', 'borrador']);
+
+const DOC_TYPE_SYNONYMS = [
+  [/reglamento|normativa|politica|estatuto|resolucion/, 'reglamento'],
+  [/calendario|cronograma|horario|fechas/, 'calendario'],
+  [/arancel|tarifa|pago|costo|matricula|beca|devolucion/, 'arancel'],
+  [/formato|formulario|solicitud|plantilla/, 'formato'],
+  [/circular|comunicado|aviso|memorando|oficio/, 'circular'],
+  [/faq|preguntas|frecuentes/, 'faq'],
+  [
+    /instructivo|guia|manual|procedimiento|informacion|catalogo|oferta|carrera|canal|directorio|tramite/,
+    'instructivo',
+  ],
+];
+
+function stripAccentsLower(value) {
+  return String(value || '')
+    .trim()
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '');
+}
+
+/**
+ * Normalizes a raw `docType` string (case, accents, common Spanish synonyms) to a valid enum value.
+ * Falls back to keyword-based `suggestDocType` so templates with custom labels never fail ingestion.
+ * @param {unknown} raw
+ * @param {string} title
+ * @param {string} sampleText
+ * @returns {string}
+ */
+export function normalizeDocType(raw, title = '', sampleText = '') {
+  const clean = stripAccentsLower(raw);
+  if (VALID_DOC_TYPES.has(clean)) {
+    return clean;
+  }
+  if (clean) {
+    for (const [pattern, mapped] of DOC_TYPE_SYNONYMS) {
+      if (pattern.test(clean)) {
+        return mapped;
+      }
+    }
+  }
+  return suggestDocType(title, sampleText);
+}
+
+function normalizeStatus(raw) {
+  const clean = stripAccentsLower(raw);
+  return VALID_STATUSES.has(clean) ? clean : 'vigente';
+}
+
+function normalizeDateField(raw) {
+  if (raw === undefined || raw === null) return undefined;
+  const trimmed = String(raw).trim();
+  if (!trimmed || /^[_-]+$/.test(trimmed) || /^(n\/a|na|ninguna|sin fecha)$/i.test(trimmed)) {
+    return undefined;
+  }
+  if (DATE_REGEX.test(trimmed)) {
+    return trimmed;
+  }
+  const dmy = trimmed.match(DMY_DATE_REGEX);
+  if (dmy) {
+    return `${dmy[3]}-${dmy[2]}-${dmy[1]}`;
+  }
+  return trimmed;
+}
 
 const KEY_FACTS_AI_SCHEMA = {
   type: 'object',
@@ -91,8 +169,19 @@ function mergeMetadata(yamlMeta, formMeta, fallbackTitle, sampleText) {
   if (!merged.title) {
     merged.title = fallbackTitle;
   }
-  if (!merged.docType) {
-    merged.docType = suggestDocType(String(merged.title), sampleText);
+  merged.docType = normalizeDocType(merged.docType, String(merged.title), sampleText);
+  if (merged.status !== undefined) {
+    merged.status = normalizeStatus(merged.status);
+  }
+  for (const dateKey of ['issuedOn', 'validFrom', 'validTo']) {
+    if (merged[dateKey] !== undefined) {
+      const normalizedDate = normalizeDateField(merged[dateKey]);
+      if (normalizedDate) {
+        merged[dateKey] = normalizedDate;
+      } else {
+        delete merged[dateKey];
+      }
+    }
   }
   return merged;
 }
