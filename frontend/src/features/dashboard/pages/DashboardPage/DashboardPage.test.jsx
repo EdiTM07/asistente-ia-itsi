@@ -21,7 +21,11 @@ describe('DashboardPage', () => {
         answeredWithSourcesPct: 87.5,
         escalatedPct: 12.5,
         helpfulPct: 92,
+        ratedCount30d: 10,
+        confidenceDistribution: { alta: 17, media: 0, baja: 2 },
         openTickets: 3,
+        inProgressTickets: 1,
+        closedTickets: 4,
         activeDocuments: 14,
         totalChunks: 128,
       },
@@ -38,9 +42,11 @@ describe('DashboardPage', () => {
     );
 
     await waitFor(() => {
-      expect(screen.getByText('84')).toBeInTheDocument();
+      expect(screen.getByText('310')).toBeInTheDocument();
     });
-    expect(screen.getByText('87.5 %')).toBeInTheDocument();
+    expect(screen.getByText('92%')).toBeInTheDocument();
     expect(screen.getByText('14')).toBeInTheDocument();
+    expect(screen.getByText('Confianza alta')).toBeInTheDocument();
+    expect(screen.getByText('Tickets por estado')).toBeInTheDocument();
   });
 });

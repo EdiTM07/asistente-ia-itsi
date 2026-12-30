@@ -1,7 +1,7 @@
 import { z } from 'zod';
 
 export const timeseriesQuerySchema = z.object({
-  range: z.enum(['7d', '30d']).default('7d'),
+  range: z.enum(['7d', '14d', '30d']).default('14d'),
 });
 
 export const unansweredQuerySchema = z.object({

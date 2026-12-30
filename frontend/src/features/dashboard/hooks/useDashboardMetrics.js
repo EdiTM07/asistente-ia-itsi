@@ -3,9 +3,9 @@ import { dashboardApi } from '../services/dashboard.api.js';
 
 /**
  * Loads dashboard summary KPIs and daily query timeseries.
- * @param {'7d'|'30d'} range
+ * @param {'7d'|'14d'|'30d'} range
  */
-export function useDashboardMetrics(range = '7d') {
+export function useDashboardMetrics(range = '14d') {
   const summaryQuery = useQuery({
     queryKey: ['admin-metrics-summary'],
     queryFn: () => dashboardApi.getSummary(),

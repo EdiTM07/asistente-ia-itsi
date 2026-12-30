@@ -41,7 +41,19 @@ export function createMetricsRepository({ db }) {
               WHERE role = 'assistant'
                 AND created_at >= now() - INTERVAL '30 days'
                 AND rating IS NOT NULL
-            )::int AS rated_30d
+            )::int AS rated_30d,
+            COUNT(*) FILTER (
+              WHERE role = 'assistant'
+                AND confidence = 'alta'
+            )::int AS confidence_high,
+            COUNT(*) FILTER (
+              WHERE role = 'assistant'
+                AND confidence = 'media'
+            )::int AS confidence_medium,
+            COUNT(*) FILTER (
+              WHERE role = 'assistant'
+                AND confidence = 'baja'
+            )::int AS confidence_low
           FROM itsi.messages
         `),
         db.query(`
@@ -70,6 +82,9 @@ export function createMetricsRepository({ db }) {
         escalated30d: Number(m.escalated_30d),
         helpful30d: Number(m.helpful_30d),
         rated30d: Number(m.rated_30d),
+        confidenceHigh: Number(m.confidence_high),
+        confidenceMedium: Number(m.confidence_medium),
+        confidenceLow: Number(m.confidence_low),
         openTickets: Number(t.open_tickets),
         inProgressTickets: Number(t.in_progress_tickets),
         closedTickets: Number(t.closed_tickets),

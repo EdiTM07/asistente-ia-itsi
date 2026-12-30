@@ -32,6 +32,11 @@ export function createMetricsService({ metricsRepository, auditService }) {
         escalatedPct: pct(raw.escalated30d, raw.queries30d),
         helpfulPct: pct(raw.helpful30d, raw.rated30d),
         ratedCount30d: raw.rated30d,
+        confidenceDistribution: {
+          alta: raw.confidenceHigh ?? 0,
+          media: raw.confidenceMedium ?? 0,
+          baja: raw.confidenceLow ?? 0,
+        },
         openTickets: raw.openTickets,
         inProgressTickets: raw.inProgressTickets,
         closedTickets: raw.closedTickets,
@@ -40,8 +45,8 @@ export function createMetricsService({ metricsRepository, auditService }) {
       };
     },
 
-    async getTimeseries(range = '7d') {
-      const days = range === '30d' ? 30 : 7;
+    async getTimeseries(range = '14d') {
+      const days = range === '30d' ? 30 : range === '14d' ? 14 : 7;
       const series = await metricsRepository.getDailyTimeseries(days);
       return { range, days, series };
     },
